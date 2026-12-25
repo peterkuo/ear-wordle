@@ -337,3 +337,64 @@ test('no duplicate HTML IDs and no dynamic innerHTML in app.js', () => {
   assert.equal(ids.length, new Set(ids).size, 'Duplicate ID found: ' + ids.filter((id, i) => ids.indexOf(id) !== i));
   assert.doesNotMatch(read('app.js'), /\binnerHTML\s*=/, 'Avoid dynamic innerHTML in app.js');
 });
+
+test('all 18 languages have complete game UI text matching directory names', () => {
+  const appSrc = read('app.js');
+  const start = appSrc.indexOf('const GAME_TEXT = {');
+  const end = appSrc.indexOf('function getGameText(');
+  assert.ok(start > 0 && end > start, 'GAME_TEXT block not found');
+  const GAME_TEXT = runInNewContext(appSrc.slice(start, end) + '\nGAME_TEXT;', { MAX_ATTEMPTS: 6 });
+  const dirNames = JSON.parse(read('tools/directory-names.json'));
+  assert.deepEqual(Object.keys(GAME_TEXT).sort(), Object.keys(messages).sort());
+  const requiredKeys = Object.keys(GAME_TEXT.en);
+  for (const [lang, pack] of Object.entries(GAME_TEXT)) {
+    assert.equal(pack.pageTitle, dirNames[lang], `pageTitle mismatch for ${lang}`);
+    for (const key of requiredKeys) {
+      const val = pack[key];
+      assert.ok(val !== undefined && val !== null, `Missing GAME_TEXT.${lang}.${key}`);
+      if (typeof val === 'string') assert.ok(val.trim().length > 0, `Empty GAME_TEXT.${lang}.${key}`);
+      else if (Array.isArray(val)) assert.ok(val.length > 0, `Empty array GAME_TEXT.${lang}.${key}`);
+      else if (typeof val === 'function') assert.ok(String(val(3)).trim().length > 0, `Empty fn GAME_TEXT.${lang}.${key}`);
+    }
+  }
+});
+
+test('MELODY_POOL uniqueness, range, leap cap, and smoothed DAILY_ORDER curve', () => {
+  const appSrc = read('app.js');
+  const poolMatch = appSrc.match(/const MELODY_POOL = (\[[\s\S]*?\]);/);
+  const orderMatch = appSrc.match(/const DAILY_ORDER = (\[[\s\S]*?\]);/);
+  assert.ok(poolMatch && orderMatch, 'MELODY_POOL or DAILY_ORDER missing');
+  const pool = runInNewContext(poolMatch[1]);
+  const order = runInNewContext(orderMatch[1]);
+  const deg = { C4: 0, D4: 1, E4: 2, F4: 3, G4: 4, A4: 5, B4: 6, C5: 7 };
+  const tonic = new Set(['C4', 'E4', 'G4', 'C5']);
+  assert.equal(pool.length, 60);
+  assert.equal(new Set(pool.map(m => m.join('-'))).size, 60, 'Duplicate melody in MELODY_POOL');
+  assert.equal(order.length, 60);
+  assert.equal(new Set(order).size, 60, 'Duplicate index in DAILY_ORDER');
+  assert.deepEqual([...pool[order[0]]], ['C4', 'D4', 'E4', 'G4', 'E4'], 'Day #001 must stay unchanged');
+  const score = mel => {
+    let maxLeap = 0, bigLeaps = 0, dirChanges = 0, prevDir = 0;
+    for (let i = 1; i < mel.length; i++) {
+      assert.ok(Object.hasOwn(deg, mel[i]) && Object.hasOwn(deg, mel[i - 1]));
+      const d = deg[mel[i]] - deg[mel[i - 1]];
+      const ad = Math.abs(d);
+      if (ad > maxLeap) maxLeap = ad;
+      if (ad >= 3) bigLeaps++;
+      const dir = Math.sign(d);
+      if (dir && prevDir && dir !== prevDir) dirChanges++;
+      if (dir) prevDir = dir;
+    }
+    assert.ok(maxLeap <= 4, `Leap exceeds fifth in ${mel.join('-')}`);
+    const span = Math.max(...mel.map(n => deg[n])) - Math.min(...mel.map(n => deg[n]));
+    const unique = new Set(mel).size;
+    return maxLeap * 1.2 + bigLeaps * 1.5 + dirChanges * 0.7 + span * 0.4 + unique * 0.3 +
+      (tonic.has(mel[0]) ? 0 : 1.2) + (tonic.has(mel[4]) ? 0 : 1.0) + mel.filter(n => n === 'B4').length * 0.5;
+  };
+  const diffs = order.map(i => score(pool[i]));
+  const avg = (s, e) => diffs.slice(s, e).reduce((a, b) => a + b, 0) / (e - s);
+  assert.ok(avg(0, 10) < avg(10, 20), 'Days 1-10 should be easier than 11-20');
+  assert.ok(avg(10, 20) < avg(20, 30), 'Days 11-20 should be easier than 21-30');
+  assert.ok(avg(20, 30) < avg(30, 45), 'Days 21-30 should be easier than 31-45');
+  assert.ok(avg(30, 45) < avg(45, 60), 'Days 31-45 should be easier than 46-60');
+});

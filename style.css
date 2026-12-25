@@ -391,6 +391,81 @@ button, select, #offline {
   transform: scale(0.95);
 }
 
+/* Subtle iOS Mute Switch Banner */
+.mute-tip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 6px 5px 10px;
+  border-radius: var(--radius-md);
+  background: rgba(245, 196, 81, 0.1);
+  border: 1px solid rgba(245, 196, 81, 0.28);
+  color: #fde68a;
+  font-size: 11.5px;
+  line-height: 1.3;
+  margin-top: -2px;
+}
+
+.mute-tip[hidden] {
+  display: none;
+}
+
+.mute-tip-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  color: var(--gold);
+}
+
+.mute-tip span {
+  flex: 1;
+  min-width: 0;
+}
+
+.mute-tip-close {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(245, 196, 81, 0.12);
+  color: #fde68a;
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mute-tip-close:hover {
+  background: rgba(245, 196, 81, 0.24);
+}
+
+[dir="rtl"] .mute-tip {
+  padding: 5px 10px 5px 6px;
+}
+
+.rule-tip-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: 0 0 10px;
+  border-radius: 10px;
+  background: rgba(245, 196, 81, 0.08);
+  border: 1px solid rgba(245, 196, 81, 0.22);
+}
+
+.rule-tip-row .mute-tip-icon {
+  margin-top: 2px;
+}
+
+.rule-tip-row p {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+
 /* 6x5 Wordle Grid */
 .board-wrap {
   display: flex;
@@ -1117,6 +1192,9 @@ pre {
   .player-card { padding: 9px 10px; }
   .play-target-btn { padding: 8px 12px; font-size: 13px; }
   .melody-sub { font-size: 10.5px; }
+  .mute-tip { font-size: 11px; padding: 4px 5px 4px 9px; gap: 6px; }
+  [dir="rtl"] .mute-tip { padding: 4px 9px 4px 5px; }
+  .mute-tip-close { width: 28px; height: 28px; font-size: 15px; }
   .board { max-width: 318px; gap: 6px; }
   .board-row { gap: 6px; }
   .tile { min-height: 42px; }

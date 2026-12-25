@@ -39,7 +39,7 @@
             <strong class="brand-title" dir="ltr">EarWordle</strong>
             <span class="puzzle-badge" id="puzzleBadge" dir="ltr">#001</span>
           </div>
-          <small class="release" dir="ltr"><span id="version">v001</span> · Beta by TaiOne</small>
+          <small class="release" dir="ltr"><span id="version">v002</span> · Beta by TaiOne</small>
         </div>
       </div>
 
@@ -79,6 +79,16 @@
           </button>
         </div>
       </section>
+
+      <!-- Subtle iOS/iPadOS Mute Switch Reminder (shown only on iOS unless dismissed) -->
+      <aside class="mute-tip" id="muteTip" hidden role="note">
+        <svg class="mute-tip-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M9 5.5a3.5 3.5 0 0 1 6.7-.9M18 11c0 3.2 1 4.8 1.8 5.8H7.5M6 9.5c0-.6.1-1.2.3-1.7M10 19.5a2.2 2.2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span id="muteTipText">iPhone / iPad: if silent, flip the side Silent switch off and turn up volume.</span>
+        <button class="mute-tip-close" id="muteTipClose" type="button" aria-label="Dismiss mute tip">×</button>
+      </aside>
 
       <!-- 6x5 Wordle Grid -->
       <section class="board-wrap" aria-label="Melody guess grid">
@@ -157,7 +167,13 @@
           <span id="ruleGray"><strong>Gray</strong>: pitch is not in the melody.</span>
         </li>
       </ul>
-      <p id="ruleTip"><strong>Tip.</strong> Tap any submitted row to replay that guess. Check that your device is not muted and volume is turned up.</p>
+      <div class="rule-tip-row">
+        <svg class="mute-tip-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M9 5.5a3.5 3.5 0 0 1 6.7-.9M18 11c0 3.2 1 4.8 1.8 5.8H7.5M6 9.5c0-.6.1-1.2.3-1.7M10 19.5a2.2 2.2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <p id="ruleTip"><strong>Tip.</strong> Tap any submitted row to replay that guess. Check that your device is not muted and volume is turned up.</p>
+      </div>
       <p id="ruleAudioNote"><strong>Audio privacy.</strong> All piano sounds are synthesized offline in your browser with zero external audio files and zero silent keep-alive audio.</p>
     </div>
 
