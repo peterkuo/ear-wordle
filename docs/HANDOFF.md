@@ -25,7 +25,9 @@
 - 針對 R042 `moreApps` 連結，於 `tools/history.mjs` 與 `tools/verify.mjs` 放行唯一精確字串 `href="https://peterkuo.github.io/webApps/"`。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- 將於發布與清單同步完成後更新下方狀態。
+- **Local 清單（`catalog.local`）**：已登記 `"ear-wordle": "EarWordle"`（第 66 行）；因本機 `4417` 服務背景刷新偶發逾時，待重啟或瀏覽器開啟 `webApps.html` 檢視最新列。
+- **GitHub 公開清單 `webApps`**：已以 `app48`（`data-version-file data-beta`、`music` 分類、18 語系名稱與簡介、`about/ear-wordle/`、`about/zh-tw/ear-wordle/`、`about/cards/ear-wordle.svg`、`sitemap.xml`）上架於 **`webApps v114`**（`74fa236`），36/36 `verify.mjs` 通過並推送 `origin/main`。
+- **R044 Sitemap 協調**：本機 DNS 暫回異常 IP `202.39.62.156`（非 GitHub Pages `185.199.108.153`），待本機 DNS 恢復後於 `webApps` 續跑 `sitemap-sync` 補查主站總索引。
 
 ## 本機預覽、測試、建置及發布指令
 ```sh
@@ -37,12 +39,13 @@ node tools/publish.mjs
 ```
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 儲存庫：`https://github.com/peterkuo/ear-wordle`（公開，分支 `main`）
-- Pages 來源：`main` / `/`
+- 儲存庫：`https://github.com/peterkuo/ear-wordle`（公開，分支 `main`，首發提交 `e7661c5f420779a3b6daf76b0aaec90134a3e7a7`）
+- Pages 來源：`main` / `/`（GitHub Deployments API `8833757530` 狀態：`success`）
 - 正式網址：`https://peterkuo.github.io/ear-wordle/`
 
 ## 如何查核線上版本與本機待發布內容
-- 查核 `https://peterkuo.github.io/ear-wordle/version.js` 與頁首 `v001 · Beta by TaiOne`。
+- 透過官方 GitHub Pages IP `185.199.108.153` 直接驗證：`/`、`version.js`（`const RELEASE = 'v001';`）、`offline.html`、`manifest.webmanifest`、`history/index.json`、`icons/app-192.png` 全數 **HTTP 200**。
+- 備註：純文件更新（本交接檔）不升 `version.js`。
 
 ## 統計、搜尋驗證及索引狀態
 - GoatCounter：`https://taione.goatcounter.com/count`（路徑 `/ear-wordle/`，僅正式站頂層連線送出；模擬測試已通過）。
