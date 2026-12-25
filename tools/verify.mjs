@@ -398,3 +398,24 @@ test('MELODY_POOL uniqueness, range, leap cap, and smoothed DAILY_ORDER curve', 
   assert.ok(avg(20, 30) < avg(30, 45), 'Days 21-30 should be easier than 31-45');
   assert.ok(avg(30, 45) < avg(45, 60), 'Days 31-45 should be easier than 46-60');
 });
+
+test('R2 baseline: Open Graph, design tokens, reduced-motion, R053 share, error hatch, schemaVersion', () => {
+  const html = read('index.html');
+  const css = read('style.css');
+  const app = read('app.js');
+  assert.match(html, /<meta property="og:type" content="website">/);
+  assert.match(html, /<meta property="og:title" content="EarWordle">/);
+  assert.match(html, /<meta property="og:description" content="[^"]+"/);
+  assert.match(html, /id="shareAppBtn"/);
+  assert.match(html, /id="errorBanner"/);
+  for (const token of ['--bg:', '--surface:', '--ink:', '--accent:', '--line:', '--radius:', '--tap-min:']) {
+    assert.ok(css.includes(token), `Missing CSS token ${token}`);
+  }
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+  assert.match(css, /:focus-visible/);
+  assert.match(app, /schemaVersion/);
+  assert.match(app, /unhandledrejection/);
+  assert.match(app, /addEventListener\('error'/);
+  assert.ok(existsSync('.github/workflows/verify.yml'), 'Missing GitHub Actions CI workflow');
+  assert.ok(existsSync('tools/smoke.mjs'), 'Missing tools/smoke.mjs');
+});

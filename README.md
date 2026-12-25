@@ -4,7 +4,7 @@ Play online: https://peterkuo.github.io/ear-wordle/
 
 Browse all tools: https://peterkuo.github.io/webApps/
 
-**EarWordle** (`v002 · Beta`) is a copyright-free, zero-login daily melody guessing game powered by a built-in WebAudio electric piano. Listen to a 5-note C major tune (white keys `C4–C5`) and guess it in 6 tries with Wordle-style green, yellow, and gray feedback.
+**EarWordle** (`v003 · Beta`) is a copyright-free, zero-login daily melody guessing game powered by a built-in WebAudio electric piano. Listen to a 5-note C major tune (white keys `C4–C5`) and guess it in 6 tries with Wordle-style green, yellow, and gray feedback.
 
 ## Features
 
@@ -21,7 +21,10 @@ Browse all tools: https://peterkuo.github.io/webApps/
 - **Space**: Listen to the target melody
 - **Backspace**: Delete the last note
 - **Enter**: Submit your 5-note guess
-- **Tap any submitted row**: Replay that guess anytime
+- **?**: Open Help & offline download
+- **Esc**: Close open dialog
+- **Ctrl+S / ⌘S**: Download offline HTML
+- **Tap (or press Enter/Space on) any submitted row**: Replay that guess anytime
 
 ## Platform & Home Screen Installation
 

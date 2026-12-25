@@ -1,12 +1,20 @@
 :root {
   --bg: #141418;
-  --bg-elevated: #1c1c22;
-  --bg-card: #22222a;
+  --surface: #1c1c22;
+  --surface-2: #22222a;
+  --ink: #f5f5f7;
+  --accent: #f5c451;
+  --line: rgba(255, 255, 255, 0.12);
+  --radius: 12px;
+  --tap-min: 44px;
+
+  --bg-elevated: var(--surface);
+  --bg-card: var(--surface-2);
   --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.17);
-  --text: #f5f5f7;
-  --text-muted: #a9a9b3;
-  --text-dim: #7f7f8a;
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --text: var(--ink);
+  --text-muted: #b0b0ba;
+  --text-dim: #93939f;
 
   --green: #22c55e;
   --green-dark: #16a34a;
@@ -19,13 +27,12 @@
   --ivory-hover: #fffdf8;
   --ivory-lip: #d4cdc0;
   --ivory-active: #eae3d5;
-  --gold: #f5c451;
+  --gold: var(--accent);
 
-  --line: rgba(255, 255, 255, 0.12);
-  --soft: #a9a9b3;
+  --soft: #b0b0ba;
 
   --radius-sm: 8px;
-  --radius-md: 12px;
+  --radius-md: var(--radius);
   --radius-lg: 18px;
   --radius-pill: 999px;
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
@@ -159,6 +166,7 @@ button, select, #offline {
 
 .puzzle-badge {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
@@ -207,8 +215,9 @@ button, select, #offline {
 }
 
 .icon-btn {
-  width: 44px;
-  height: 44px;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
   flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid var(--border);
@@ -219,12 +228,23 @@ button, select, #offline {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.16s, color 0.16s;
+  transition: background 0.16s, color 0.16s, border-color 0.16s, transform 0.1s;
 }
 
 .icon-btn:hover {
   background: rgba(255, 255, 255, 0.12);
+  border-color: var(--border-strong);
   color: var(--text);
+}
+
+.icon-btn:active {
+  transform: scale(0.95);
+}
+
+.share-icon-btn:hover {
+  color: var(--accent);
+  border-color: rgba(245, 196, 81, 0.36);
+  background: rgba(245, 196, 81, 0.1);
 }
 
 /* Main Game Layout */
@@ -242,7 +262,7 @@ button, select, #offline {
 
 /* Player Bar */
 .player-card {
-  background: linear-gradient(145deg, rgba(34, 34, 42, 0.92), rgba(24, 24, 30, 0.96));
+  background: linear-gradient(145deg, rgba(34, 34, 42, 0.94), rgba(24, 24, 30, 0.97));
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 10px 12px;
@@ -250,7 +270,7 @@ button, select, #offline {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 26px rgba(0, 0, 0, 0.34);
 }
 
 .player-left {
@@ -423,12 +443,14 @@ button, select, #offline {
 }
 
 .mute-tip-close {
-  width: 30px;
-  height: 30px;
+  position: relative;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: -6px -4px -6px 0;
   flex-shrink: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(245, 196, 81, 0.12);
+  background: transparent;
   color: #fde68a;
   font-size: 16px;
   line-height: 1;
@@ -437,12 +459,27 @@ button, select, #offline {
   justify-content: center;
 }
 
-.mute-tip-close:hover {
-  background: rgba(245, 196, 81, 0.24);
+.mute-tip-close::before {
+  content: "";
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(245, 196, 81, 0.14);
+  transition: background 0.14s;
+  z-index: -1;
+}
+
+.mute-tip-close:hover::before {
+  background: rgba(245, 196, 81, 0.28);
 }
 
 [dir="rtl"] .mute-tip {
   padding: 5px 10px 5px 6px;
+}
+
+[dir="rtl"] .mute-tip-close {
+  margin: -6px 0 -6px -4px;
 }
 
 .rule-tip-row {
@@ -511,7 +548,7 @@ button, select, #offline {
 
 .tile {
   aspect-ratio: 1 / 0.92;
-  min-height: 44px;
+  min-height: var(--tap-min);
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.03);
   border: 1.5px solid rgba(255, 255, 255, 0.11);
@@ -520,17 +557,19 @@ button, select, #offline {
   align-items: center;
   justify-content: center;
   user-select: none;
-  transition: border-color 0.14s, background 0.14s, transform 0.14s;
+  transition: border-color 0.14s, background 0.14s, transform 0.14s, box-shadow 0.14s;
 }
 
 .tile.active-cursor {
-  border-color: rgba(245, 196, 81, 0.6);
-  background: rgba(245, 196, 81, 0.055);
+  border-color: rgba(245, 196, 81, 0.65);
+  background: rgba(245, 196, 81, 0.06);
+  box-shadow: 0 0 0 1px rgba(245, 196, 81, 0.2), inset 0 0 12px rgba(245, 196, 81, 0.06);
 }
 
 .tile.filled {
-  border-color: rgba(255, 255, 255, 0.36);
-  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.085);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .tile.pop {
@@ -633,7 +672,7 @@ button, select, #offline {
 }
 
 .act-btn:disabled {
-  opacity: 0.42;
+  opacity: 0.48;
   cursor: not-allowed;
 }
 
@@ -641,7 +680,7 @@ button, select, #offline {
   background: linear-gradient(135deg, var(--green), var(--green-dark));
   border-color: rgba(34, 197, 94, 0.55);
   color: #052e16;
-  box-shadow: 0 4px 14px var(--green-glow);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px var(--green-glow);
 }
 
 .act-btn.primary:hover:not(:disabled) {
@@ -653,7 +692,7 @@ button, select, #offline {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 8px 7px 10px;
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.72), 0 8px 22px rgba(0, 0, 0, 0.34);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.78), 0 8px 24px rgba(0, 0, 0, 0.36);
 }
 
 .piano-keys {
@@ -679,8 +718,10 @@ button, select, #offline {
   transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.14s;
 }
 
-.piano-key:hover {
-  background: linear-gradient(180deg, #ffffff 0%, var(--ivory-hover) 85%, #f5f0e5 100%);
+@media (hover: hover) {
+  .piano-key:hover {
+    background: linear-gradient(180deg, #ffffff 0%, var(--ivory-hover) 85%, #f5f0e5 100%);
+  }
 }
 
 .piano-key.pressed,
@@ -787,6 +828,54 @@ button, select, #offline {
   transform: translateX(-50%) translateY(0);
 }
 
+/* Global Error Escape Hatch Banner */
+.error-banner {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  width: min(calc(100vw - 24px), 460px);
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(28, 20, 24, 0.96);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  color: #fee2e2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.error-banner[hidden] {
+  display: none;
+}
+
+.error-banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.error-btn {
+  flex: 1;
+  min-height: var(--tap-min);
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.error-btn.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #141418;
+}
+
 /* Native Dialogs */
 .modal-dialog {
   width: min(92vw, 420px);
@@ -798,6 +887,15 @@ button, select, #offline {
   color: var(--text);
   padding: 20px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62);
+}
+
+.modal-dialog[open] {
+  animation: dialogIn 0.16s ease-out;
+}
+
+@keyframes dialogIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .modal-dialog::backdrop {
@@ -821,8 +919,9 @@ button, select, #offline {
 }
 
 .modal-close {
-  width: 40px;
-  height: 40px;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
   border-radius: 50%;
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.06);
@@ -965,7 +1064,7 @@ button, select, #offline {
   background: linear-gradient(135deg, var(--green), var(--green-dark));
   border-color: transparent;
   color: #052e16;
-  box-shadow: 0 6px 18px var(--green-glow);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px var(--green-glow);
 }
 
 .modal-btn.share-primary:hover {
@@ -1164,6 +1263,9 @@ footer p {
 footer a {
   color: var(--gold);
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
 }
 footer a:hover {
   text-decoration: underline;
@@ -1182,25 +1284,30 @@ pre {
 
 /* Mobile Tuning (390x844 baseline) */
 @media (max-width: 480px) {
-  .brand-title { font-size: 15px; }
-  .vinyl-icon { width: 26px; height: 26px; }
-  .brand { gap: 7px; }
+  body {
+    padding-right: max(8px, env(safe-area-inset-right));
+    padding-left: max(8px, env(safe-area-inset-left));
+  }
+  .brand-title { font-size: 14.5px; }
+  .vinyl-icon { width: 24px; height: 24px; }
+  .brand { gap: 6px; }
   .puzzle-badge { font-size: 10px; padding: 2px 6px; }
   .release { font-size: 10px; }
-  #language { min-width: 7.4rem; max-width: 122px; font-size: 12px; padding: 0 6px; }
-  .icon-btn { width: 40px; height: 40px; min-width: 40px; }
+  .topbar-right { gap: 4px; }
+  #language { min-width: 6.2rem; max-width: 112px; font-size: 12px; padding: 0 5px; }
+  .icon-btn { width: var(--tap-min); height: var(--tap-min); min-width: var(--tap-min); }
   .player-card { padding: 9px 10px; }
   .play-target-btn { padding: 8px 12px; font-size: 13px; }
   .melody-sub { font-size: 10.5px; }
-  .mute-tip { font-size: 11px; padding: 4px 5px 4px 9px; gap: 6px; }
-  [dir="rtl"] .mute-tip { padding: 4px 9px 4px 5px; }
-  .mute-tip-close { width: 28px; height: 28px; font-size: 15px; }
+  .mute-tip { font-size: 11px; padding: 3px 4px 3px 9px; gap: 5px; }
+  [dir="rtl"] .mute-tip { padding: 3px 9px 3px 4px; }
+  .mute-tip-close { width: var(--tap-min); height: var(--tap-min); font-size: 15px; }
   .board { max-width: 318px; gap: 6px; }
   .board-row { gap: 6px; }
-  .tile { min-height: 42px; }
+  .tile { min-height: var(--tap-min); }
   .tile-note { font-size: 14.5px; }
-  .piano-shell { padding: 6px 5px 8px; }
-  .piano-keys { gap: 4px; }
+  .piano-shell { padding: 6px 4px 8px; }
+  .piano-keys { gap: 3px; }
   .piano-key { height: 96px; padding: 7px 1px 8px; }
   .key-note { font-size: 12px; }
   .key-solfege { font-size: 9.5px; }
@@ -1209,22 +1316,16 @@ pre {
 }
 
 @media (max-width: 360px) {
-  .brand-title { font-size: 14px; }
+  .brand-title { font-size: 13.5px; }
   .puzzle-badge { display: none; }
   .key-note { font-size: 11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vinyl-icon.spinning,
-  .board-row.shake,
-  .tile.pop,
-  .tile.flip {
-    animation: none !important;
-  }
-  .piano-key,
-  .tile,
-  .toast,
-  .melody-dot {
-    transition: none !important;
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

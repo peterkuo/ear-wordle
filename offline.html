@@ -6,6 +6,11 @@
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#141418">
   <meta name="description" content="EarWordle — a copyright-free daily 5-note melody guessing game with a built-in WebAudio electric piano. Works offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="EarWordle">
+  <meta property="og:description" content="EarWordle — a copyright-free daily 5-note melody guessing game with a built-in WebAudio electric piano. Works offline.">
+  <meta property="og:url" content="https://peterkuo.github.io/ear-wordle/">
+  <meta property="og:image" content="https://peterkuo.github.io/ear-wordle/icons/app-512.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="EarWordle">
   <title>EarWordle</title>
@@ -13,13 +18,21 @@
   <style>
 :root {
   --bg: #141418;
-  --bg-elevated: #1c1c22;
-  --bg-card: #22222a;
+  --surface: #1c1c22;
+  --surface-2: #22222a;
+  --ink: #f5f5f7;
+  --accent: #f5c451;
+  --line: rgba(255, 255, 255, 0.12);
+  --radius: 12px;
+  --tap-min: 44px;
+
+  --bg-elevated: var(--surface);
+  --bg-card: var(--surface-2);
   --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.17);
-  --text: #f5f5f7;
-  --text-muted: #a9a9b3;
-  --text-dim: #7f7f8a;
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --text: var(--ink);
+  --text-muted: #b0b0ba;
+  --text-dim: #93939f;
 
   --green: #22c55e;
   --green-dark: #16a34a;
@@ -32,13 +45,12 @@
   --ivory-hover: #fffdf8;
   --ivory-lip: #d4cdc0;
   --ivory-active: #eae3d5;
-  --gold: #f5c451;
+  --gold: var(--accent);
 
-  --line: rgba(255, 255, 255, 0.12);
-  --soft: #a9a9b3;
+  --soft: #b0b0ba;
 
   --radius-sm: 8px;
-  --radius-md: 12px;
+  --radius-md: var(--radius);
   --radius-lg: 18px;
   --radius-pill: 999px;
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
@@ -172,6 +184,7 @@ button, select, #offline {
 
 .puzzle-badge {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
@@ -220,8 +233,9 @@ button, select, #offline {
 }
 
 .icon-btn {
-  width: 44px;
-  height: 44px;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
   flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid var(--border);
@@ -232,12 +246,23 @@ button, select, #offline {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.16s, color 0.16s;
+  transition: background 0.16s, color 0.16s, border-color 0.16s, transform 0.1s;
 }
 
 .icon-btn:hover {
   background: rgba(255, 255, 255, 0.12);
+  border-color: var(--border-strong);
   color: var(--text);
+}
+
+.icon-btn:active {
+  transform: scale(0.95);
+}
+
+.share-icon-btn:hover {
+  color: var(--accent);
+  border-color: rgba(245, 196, 81, 0.36);
+  background: rgba(245, 196, 81, 0.1);
 }
 
 /* Main Game Layout */
@@ -255,7 +280,7 @@ button, select, #offline {
 
 /* Player Bar */
 .player-card {
-  background: linear-gradient(145deg, rgba(34, 34, 42, 0.92), rgba(24, 24, 30, 0.96));
+  background: linear-gradient(145deg, rgba(34, 34, 42, 0.94), rgba(24, 24, 30, 0.97));
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 10px 12px;
@@ -263,7 +288,7 @@ button, select, #offline {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 26px rgba(0, 0, 0, 0.34);
 }
 
 .player-left {
@@ -436,12 +461,14 @@ button, select, #offline {
 }
 
 .mute-tip-close {
-  width: 30px;
-  height: 30px;
+  position: relative;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: -6px -4px -6px 0;
   flex-shrink: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(245, 196, 81, 0.12);
+  background: transparent;
   color: #fde68a;
   font-size: 16px;
   line-height: 1;
@@ -450,12 +477,27 @@ button, select, #offline {
   justify-content: center;
 }
 
-.mute-tip-close:hover {
-  background: rgba(245, 196, 81, 0.24);
+.mute-tip-close::before {
+  content: "";
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(245, 196, 81, 0.14);
+  transition: background 0.14s;
+  z-index: -1;
+}
+
+.mute-tip-close:hover::before {
+  background: rgba(245, 196, 81, 0.28);
 }
 
 [dir="rtl"] .mute-tip {
   padding: 5px 10px 5px 6px;
+}
+
+[dir="rtl"] .mute-tip-close {
+  margin: -6px 0 -6px -4px;
 }
 
 .rule-tip-row {
@@ -524,7 +566,7 @@ button, select, #offline {
 
 .tile {
   aspect-ratio: 1 / 0.92;
-  min-height: 44px;
+  min-height: var(--tap-min);
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.03);
   border: 1.5px solid rgba(255, 255, 255, 0.11);
@@ -533,17 +575,19 @@ button, select, #offline {
   align-items: center;
   justify-content: center;
   user-select: none;
-  transition: border-color 0.14s, background 0.14s, transform 0.14s;
+  transition: border-color 0.14s, background 0.14s, transform 0.14s, box-shadow 0.14s;
 }
 
 .tile.active-cursor {
-  border-color: rgba(245, 196, 81, 0.6);
-  background: rgba(245, 196, 81, 0.055);
+  border-color: rgba(245, 196, 81, 0.65);
+  background: rgba(245, 196, 81, 0.06);
+  box-shadow: 0 0 0 1px rgba(245, 196, 81, 0.2), inset 0 0 12px rgba(245, 196, 81, 0.06);
 }
 
 .tile.filled {
-  border-color: rgba(255, 255, 255, 0.36);
-  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.085);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .tile.pop {
@@ -646,7 +690,7 @@ button, select, #offline {
 }
 
 .act-btn:disabled {
-  opacity: 0.42;
+  opacity: 0.48;
   cursor: not-allowed;
 }
 
@@ -654,7 +698,7 @@ button, select, #offline {
   background: linear-gradient(135deg, var(--green), var(--green-dark));
   border-color: rgba(34, 197, 94, 0.55);
   color: #052e16;
-  box-shadow: 0 4px 14px var(--green-glow);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px var(--green-glow);
 }
 
 .act-btn.primary:hover:not(:disabled) {
@@ -666,7 +710,7 @@ button, select, #offline {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 8px 7px 10px;
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.72), 0 8px 22px rgba(0, 0, 0, 0.34);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.78), 0 8px 24px rgba(0, 0, 0, 0.36);
 }
 
 .piano-keys {
@@ -692,8 +736,10 @@ button, select, #offline {
   transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.14s;
 }
 
-.piano-key:hover {
-  background: linear-gradient(180deg, #ffffff 0%, var(--ivory-hover) 85%, #f5f0e5 100%);
+@media (hover: hover) {
+  .piano-key:hover {
+    background: linear-gradient(180deg, #ffffff 0%, var(--ivory-hover) 85%, #f5f0e5 100%);
+  }
 }
 
 .piano-key.pressed,
@@ -800,6 +846,54 @@ button, select, #offline {
   transform: translateX(-50%) translateY(0);
 }
 
+/* Global Error Escape Hatch Banner */
+.error-banner {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  width: min(calc(100vw - 24px), 460px);
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(28, 20, 24, 0.96);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  color: #fee2e2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.error-banner[hidden] {
+  display: none;
+}
+
+.error-banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.error-btn {
+  flex: 1;
+  min-height: var(--tap-min);
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.error-btn.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #141418;
+}
+
 /* Native Dialogs */
 .modal-dialog {
   width: min(92vw, 420px);
@@ -811,6 +905,15 @@ button, select, #offline {
   color: var(--text);
   padding: 20px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62);
+}
+
+.modal-dialog[open] {
+  animation: dialogIn 0.16s ease-out;
+}
+
+@keyframes dialogIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .modal-dialog::backdrop {
@@ -834,8 +937,9 @@ button, select, #offline {
 }
 
 .modal-close {
-  width: 40px;
-  height: 40px;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
   border-radius: 50%;
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.06);
@@ -978,7 +1082,7 @@ button, select, #offline {
   background: linear-gradient(135deg, var(--green), var(--green-dark));
   border-color: transparent;
   color: #052e16;
-  box-shadow: 0 6px 18px var(--green-glow);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px var(--green-glow);
 }
 
 .modal-btn.share-primary:hover {
@@ -1177,6 +1281,9 @@ footer p {
 footer a {
   color: var(--gold);
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
 }
 footer a:hover {
   text-decoration: underline;
@@ -1195,25 +1302,30 @@ pre {
 
 /* Mobile Tuning (390x844 baseline) */
 @media (max-width: 480px) {
-  .brand-title { font-size: 15px; }
-  .vinyl-icon { width: 26px; height: 26px; }
-  .brand { gap: 7px; }
+  body {
+    padding-right: max(8px, env(safe-area-inset-right));
+    padding-left: max(8px, env(safe-area-inset-left));
+  }
+  .brand-title { font-size: 14.5px; }
+  .vinyl-icon { width: 24px; height: 24px; }
+  .brand { gap: 6px; }
   .puzzle-badge { font-size: 10px; padding: 2px 6px; }
   .release { font-size: 10px; }
-  #language { min-width: 7.4rem; max-width: 122px; font-size: 12px; padding: 0 6px; }
-  .icon-btn { width: 40px; height: 40px; min-width: 40px; }
+  .topbar-right { gap: 4px; }
+  #language { min-width: 6.2rem; max-width: 112px; font-size: 12px; padding: 0 5px; }
+  .icon-btn { width: var(--tap-min); height: var(--tap-min); min-width: var(--tap-min); }
   .player-card { padding: 9px 10px; }
   .play-target-btn { padding: 8px 12px; font-size: 13px; }
   .melody-sub { font-size: 10.5px; }
-  .mute-tip { font-size: 11px; padding: 4px 5px 4px 9px; gap: 6px; }
-  [dir="rtl"] .mute-tip { padding: 4px 9px 4px 5px; }
-  .mute-tip-close { width: 28px; height: 28px; font-size: 15px; }
+  .mute-tip { font-size: 11px; padding: 3px 4px 3px 9px; gap: 5px; }
+  [dir="rtl"] .mute-tip { padding: 3px 9px 3px 4px; }
+  .mute-tip-close { width: var(--tap-min); height: var(--tap-min); font-size: 15px; }
   .board { max-width: 318px; gap: 6px; }
   .board-row { gap: 6px; }
-  .tile { min-height: 42px; }
+  .tile { min-height: var(--tap-min); }
   .tile-note { font-size: 14.5px; }
-  .piano-shell { padding: 6px 5px 8px; }
-  .piano-keys { gap: 4px; }
+  .piano-shell { padding: 6px 4px 8px; }
+  .piano-keys { gap: 3px; }
   .piano-key { height: 96px; padding: 7px 1px 8px; }
   .key-note { font-size: 12px; }
   .key-solfege { font-size: 9.5px; }
@@ -1222,23 +1334,17 @@ pre {
 }
 
 @media (max-width: 360px) {
-  .brand-title { font-size: 14px; }
+  .brand-title { font-size: 13.5px; }
   .puzzle-badge { display: none; }
   .key-note { font-size: 11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vinyl-icon.spinning,
-  .board-row.shake,
-  .tile.pop,
-  .tile.flip {
-    animation: none !important;
-  }
-  .piano-key,
-  .tile,
-  .toast,
-  .melody-dot {
-    transition: none !important;
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 </style>
@@ -1260,12 +1366,19 @@ pre {
             <strong class="brand-title" dir="ltr">EarWordle</strong>
             <span class="puzzle-badge" id="puzzleBadge" dir="ltr">#001</span>
           </div>
-          <small class="release" dir="ltr"><span id="version">v002</span> · Beta by TaiOne</small>
+          <small class="release" dir="ltr"><span id="version">v003</span> · Beta by TaiOne</small>
         </div>
       </div>
 
       <div class="topbar-right">
         <select id="language" aria-label="Language"></select>
+        <button id="shareAppBtn" type="button" class="icon-btn share-icon-btn" aria-label="Share EarWordle" title="Share EarWordle">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"/>
+            <path d="M7 8l5-5 5 5"/>
+            <path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>
+          </svg>
+        </button>
         <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -1333,6 +1446,14 @@ pre {
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <aside class="error-banner" id="errorBanner" hidden role="alert">
+    <span id="errorBannerText">Something went wrong. Reload or reset local settings.</span>
+    <div class="error-banner-actions">
+      <button id="errorReloadBtn" type="button" class="error-btn primary">Reload</button>
+      <button id="errorResetBtn" type="button" class="error-btn">Reset settings</button>
+    </div>
+  </aside>
 
   <!-- Result & Share Dialog -->
   <dialog id="resultDialog" class="modal-dialog" aria-labelledby="resultTitle">
@@ -1431,7 +1552,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -2106,6 +2227,82 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
   const MAX_ATTEMPTS = 6;
   const MELODY_LEN = 5;
+  const SCHEMA_VERSION = 1;
+  const CANONICAL_URL = 'https://peterkuo.github.io/ear-wordle/';
+
+  /* ========================
+     1b. Safe Storage & Global Error Escape Hatch (R009 compatible)
+     ======================== */
+  function storageGet(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function storageSet(key, value) {
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function storageRemove(key) {
+    try {
+      localStorage.removeItem(key);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  let errorBannerShown = false;
+  let errorBannerBound = false;
+  function showErrorBanner() {
+    if (errorBannerShown) return;
+    const banner = document.getElementById('errorBanner');
+    if (!banner) return;
+    errorBannerShown = true;
+    const gt = typeof GAME_TEXT === 'object' && GAME_TEXT[currentLang] ? GAME_TEXT[currentLang] : null;
+    const textEl = document.getElementById('errorBannerText');
+    const reloadEl = document.getElementById('errorReloadBtn');
+    const resetEl = document.getElementById('errorResetBtn');
+    if (textEl && gt) textEl.textContent = gt.errorTitle;
+    if (reloadEl && gt) reloadEl.textContent = gt.errorReload;
+    if (resetEl && gt) resetEl.textContent = gt.errorReset;
+    if (!errorBannerBound) {
+      errorBannerBound = true;
+      if (reloadEl) {
+        reloadEl.addEventListener('click', () => {
+          window.history.go(0);
+        });
+      }
+      if (resetEl) {
+        resetEl.addEventListener('click', () => {
+          try { storageRemove(LANG_KEY); } catch { /* ignore */ }
+          try { storageRemove(DAILY_KEY); } catch { /* ignore */ }
+          try { storageRemove(STATS_KEY); } catch { /* ignore */ }
+          try { storageRemove(MUTE_TIP_KEY); } catch { /* ignore */ }
+          window.history.go(0);
+        });
+      }
+    }
+    banner.hidden = false;
+  }
+
+  window.addEventListener('error', event => {
+    const msg = event && typeof event.message === 'string' ? event.message : '';
+    if (msg === 'Script error.' && !event.filename && !event.lineno) return;
+    if (msg.includes('ResizeObserver loop')) return;
+    showErrorBanner();
+  });
+
+  window.addEventListener('unhandledrejection', () => {
+    showErrorBanner();
+  });
 
   /* ========================
      2. Game UI Text (all 18 supported languages)
@@ -2123,7 +2320,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       del: 'Delete',
       preview: 'Preview',
       submit: 'Submit',
-      kbdHint: 'Keys: A–K for C4–C5 · Space Listen · Backspace Delete · Enter Submit',
+      kbdHint: 'Keys: A–K for C4–C5 · Space Listen · Backspace Delete · Enter Submit · ? Help',
       practiceBadge: 'Practice',
       needFive: 'Play all 5 notes before submitting!',
       noNotesPreview: 'Play some notes first to preview.',
@@ -2157,7 +2354,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: 'Start listening',
       shareTagPractice: 'Practice',
       rowReplayLabel: n => `Row ${n} — tap to replay`,
-      shareFail: 'Share cancelled or unavailable — copied text instead.'
+      shareFail: 'Share cancelled or unavailable — copied text instead.',
+      shareApp: 'Share EarWordle',
+      shareInvite: 'Can you guess today’s 5-note C major melody by ear? Play EarWordle!',
+      linkCopied: 'Link copied!',
+      errorTitle: 'Something went wrong. Reload or reset local settings.',
+      errorReload: 'Reload',
+      errorReset: 'Reset settings'
     },
     'zh-TW': {
       pageTitle: 'EarWordle 聽音猜旋律',
@@ -2171,7 +2374,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       del: '刪除',
       preview: '試聽',
       submit: '送出',
-      kbdHint: '鍵盤：A–K 彈奏 C4–C5 ｜ 空白鍵聽題目 ｜ Backspace 刪除 ｜ Enter 送出',
+      kbdHint: '鍵盤：A–K 彈奏 C4–C5 ｜ 空白鍵聽題目 ｜ Backspace 刪除 ｜ Enter 送出 ｜ ? 說明',
       practiceBadge: '隨機練習',
       needFive: '請先彈滿 5 個音符再送出！',
       noNotesPreview: '目前還沒有輸入音符喔',
@@ -2205,7 +2408,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: '開始聽音挑戰',
       shareTagPractice: '練習',
       rowReplayLabel: n => `第 ${n} 次猜測 — 點擊重聽`,
-      shareFail: '系統分享已取消或不可用。'
+      shareFail: '系統分享已取消或不可用。',
+      shareApp: '分享 EarWordle',
+      shareInvite: '你能用耳朵聽出今天的 5 音符旋律嗎？一起玩 EarWordle！',
+      linkCopied: '已複製網址！',
+      errorTitle: '發生未預期錯誤，可重新載入或重設本機設定。',
+      errorReload: '重新載入',
+      errorReset: '重設設定'
     },
     'zh-CN': {
       pageTitle: 'EarWordle 听音猜旋律',
@@ -2253,7 +2462,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: '开始听音挑战',
       shareTagPractice: '练习',
       rowReplayLabel: n => `第 ${n} 次猜测 — 点击重听`,
-      shareFail: '系统分享已取消或不可用。'
+      shareFail: '系统分享已取消或不可用。',
+      shareApp: '分享 EarWordle',
+      shareInvite: '你能用耳朵听出今天的 5 音符旋律吗？来玩 EarWordle！',
+      linkCopied: '已复制链接！',
+      errorTitle: '发生意外错误，可重新加载或重置本地设置。',
+      errorReload: '重新加载',
+      errorReset: '重置设置'
     },
     ja: {
       pageTitle: 'EarWordle 音当てメロディ',
@@ -2301,7 +2516,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: '聴音スタート',
       shareTagPractice: '練習',
       rowReplayLabel: n => `${n}行目を再生`,
-      shareFail: '共有がキャンセルまたは利用できません。'
+      shareFail: '共有がキャンセルまたは利用できません。',
+      shareApp: 'EarWordle を共有',
+      shareInvite: '今日の5音メロディ、耳だけで当てられる？EarWordle に挑戦！',
+      linkCopied: 'リンクをコピーしました！',
+      errorTitle: '問題が発生しました。再読み込みか設定リセットをお試しください。',
+      errorReload: '再読み込み',
+      errorReset: '設定をリセット'
     },
     ko: {
       pageTitle: 'EarWordle 멜로디 퀴즈',
@@ -2349,7 +2570,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: '듣기 시작',
       shareTagPractice: '연습',
       rowReplayLabel: n => `${n}번째 줄 다시 듣기`,
-      shareFail: '공유가 취소되었거나 사용할 수 없습니다.'
+      shareFail: '공유가 취소되었거나 사용할 수 없습니다.',
+      shareApp: 'EarWordle 공유',
+      shareInvite: '오늘의 5음 멜로디를 귀로 맞혀 보세요! EarWordle',
+      linkCopied: '링크를 복사했습니다!',
+      errorTitle: '오류가 발생했습니다. 새로고침하거나 설정을 초기화하세요.',
+      errorReload: '새로고침',
+      errorReset: '설정 초기화'
     },
     es: {
       pageTitle: 'EarWordle Melodía',
@@ -2397,7 +2624,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: 'Empezar a escuchar',
       shareTagPractice: 'Práctica',
       rowReplayLabel: n => `Fila ${n} — toca para repetir`,
-      shareFail: 'Compartir cancelado o no disponible.'
+      shareFail: 'Compartir cancelado o no disponible.',
+      shareApp: 'Compartir EarWordle',
+      shareInvite: '¿Puedes adivinar de oído la melodía de 5 notas de hoy? ¡Juega EarWordle!',
+      linkCopied: '¡Enlace copiado!',
+      errorTitle: 'Algo salió mal. Recarga o restablece los ajustes locales.',
+      errorReload: 'Recargar',
+      errorReset: 'Restablecer'
     },
     pt: {
       pageTitle: 'EarWordle Melodia',
@@ -2445,7 +2678,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: 'Começar a ouvir',
       shareTagPractice: 'Treino',
       rowReplayLabel: n => `Linha ${n} — toque para ouvir`,
-      shareFail: 'Compartilhamento cancelado ou indisponível.'
+      shareFail: 'Compartilhamento cancelado ou indisponível.',
+      shareApp: 'Compartilhar EarWordle',
+      shareInvite: 'Consegue adivinhar de ouvido a melodia de 5 notas de hoje? Jogue EarWordle!',
+      linkCopied: 'Link copiado!',
+      errorTitle: 'Algo deu errado. Recarregue ou redefina os ajustes locais.',
+      errorReload: 'Recarregar',
+      errorReset: 'Redefinir'
     },
     fr: {
       pageTitle: 'EarWordle Mélodie',
@@ -2493,7 +2732,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: 'Commencer l’écoute',
       shareTagPractice: 'Essai',
       rowReplayLabel: n => `Ligne ${n} — toucher pour réécouter`,
-      shareFail: 'Partage annulé ou indisponible.'
+      shareFail: 'Partage annulé ou indisponible.',
+      shareApp: 'Partager EarWordle',
+      shareInvite: 'Saurez-vous deviner à l’oreille la mélodie de 5 notes du jour ? Jouez à EarWordle !',
+      linkCopied: 'Lien copié !',
+      errorTitle: 'Une erreur s’est produite. Rechargez ou réinitialisez les réglages.',
+      errorReload: 'Recharger',
+      errorReset: 'Réinitialiser'
     },
     de: {
       pageTitle: 'EarWordle Melodie',
@@ -2541,7 +2786,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: 'Jetzt anhören',
       shareTagPractice: 'Übung',
       rowReplayLabel: n => `Zeile ${n} — erneut abspielen`,
-      shareFail: 'Teilen abgebrochen oder nicht verfügbar.'
+      shareFail: 'Teilen abgebrochen oder nicht verfügbar.',
+      shareApp: 'EarWordle teilen',
+      shareInvite: 'Errätst du die heutige 5-Ton-Melodie nach Gehör? Spiele EarWordle!',
+      linkCopied: 'Link kopiert!',
+      errorTitle: 'Etwas ist schiefgelaufen. Neu laden oder Einstellungen zurücksetzen.',
+      errorReload: 'Neu laden',
+      errorReset: 'Zurücksetzen'
     },
     it: {
       pageTitle: 'EarWordle Melodia',
@@ -2589,7 +2840,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: 'Inizia ad ascoltare',
       shareTagPractice: 'Pratica',
       rowReplayLabel: n => `Riga ${n} — tocca per riascoltare`,
-      shareFail: 'Condivisione annullata o non disponibile.'
+      shareFail: 'Condivisione annullata o non disponibile.',
+      shareApp: 'Condividi EarWordle',
+      shareInvite: 'Riesci a indovinare a orecchio la melodia di 5 note di oggi? Gioca a EarWordle!',
+      linkCopied: 'Link copiato!',
+      errorTitle: 'Qualcosa è andato storto. Ricarica o reimposta le impostazioni.',
+      errorReload: 'Ricarica',
+      errorReset: 'Reimposta'
     },
     ru: {
       pageTitle: 'EarWordle Угадай мелодию',
@@ -2637,7 +2894,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: 'Начать прослушивание',
       shareTagPractice: 'Тренировка',
       rowReplayLabel: n => `Строка ${n} — нажать для повтора`,
-      shareFail: 'Поделиться отменено или недоступно.'
+      shareFail: 'Поделиться отменено или недоступно.',
+      shareApp: 'Поделиться EarWordle',
+      shareInvite: 'Сможете угадать сегодняшнюю мелодию из 5 нот на слух? Сыграйте в EarWordle!',
+      linkCopied: 'Ссылка скопирована!',
+      errorTitle: 'Произошла ошибка. Перезагрузите или сбросьте настройки.',
+      errorReload: 'Обновить',
+      errorReset: 'Сбросить'
     },
     tr: {
       pageTitle: 'EarWordle Melodi',
@@ -2685,7 +2948,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: 'Dinlemeye başla',
       shareTagPractice: 'Alıştırma',
       rowReplayLabel: n => `${n}. satır — tekrar dinle`,
-      shareFail: 'Paylaşım iptal edildi veya kullanılamıyor.'
+      shareFail: 'Paylaşım iptal edildi veya kullanılamıyor.',
+      shareApp: 'EarWordle’ı paylaş',
+      shareInvite: 'Bugünün 5 notalık melodisini kulaktan bulabilir misin? EarWordle oyna!',
+      linkCopied: 'Bağlantı kopyalandı!',
+      errorTitle: 'Bir sorun oluştu. Yeniden yükleyin veya ayarları sıfırlayın.',
+      errorReload: 'Yeniden yükle',
+      errorReset: 'Ayarları sıfırla'
     },
     ar: {
       pageTitle: 'EarWordle خمن اللحن',
@@ -2733,7 +3002,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: 'ابدأ الاستماع',
       shareTagPractice: 'تدريب',
       rowReplayLabel: n => `الصف ${n} — اضغط لإعادة الاستماع`,
-      shareFail: 'تم إلغاء المشاركة أو أنها غير متاحة.'
+      shareFail: 'تم إلغاء المشاركة أو أنها غير متاحة.',
+      shareApp: 'مشاركة EarWordle',
+      shareInvite: 'هل يمكنك تخمين لحن اليوم المكوّن من 5 نغمات سمعًا؟ العب EarWordle!',
+      linkCopied: 'تم نسخ الرابط!',
+      errorTitle: 'حدث خطأ غير متوقع. أعد التحميل أو أعد ضبط الإعدادات.',
+      errorReload: 'إعادة التحميل',
+      errorReset: 'إعادة الضبط'
     },
     hi: {
       pageTitle: 'EarWordle धुन पहचानो',
@@ -2781,7 +3056,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: 'सुनना शुरू करें',
       shareTagPractice: 'अभ्यास',
       rowReplayLabel: n => `पंक्ति ${n} — दोबारा सुनने के लिए टैप करें`,
-      shareFail: 'शेयर रद्द हुआ या उपलब्ध नहीं है।'
+      shareFail: 'शेयर रद्द हुआ या उपलब्ध नहीं है।',
+      shareApp: 'EarWordle शेयर करें',
+      shareInvite: 'क्या आप आज की 5 सुरों की धुन सुनकर पहचान सकते हैं? EarWordle खेलें!',
+      linkCopied: 'लिंक कॉपी हो गया!',
+      errorTitle: 'कुछ गड़बड़ हो गई। रीलोड करें या सेटिंग्स रीसेट करें।',
+      errorReload: 'रीलोड करें',
+      errorReset: 'सेटिंग्स रीसेट'
     },
     bn: {
       pageTitle: 'EarWordle সুর চেনা',
@@ -2829,7 +3110,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: 'শোনা শুরু করুন',
       shareTagPractice: 'অনুশীলন',
       rowReplayLabel: n => `সারি ${n} — আবার শুনতে ট্যাপ করুন`,
-      shareFail: 'শেয়ার বাতিল বা অনুপলব্ধ।'
+      shareFail: 'শেয়ার বাতিল বা অনুপলব্ধ।',
+      shareApp: 'EarWordle শেয়ার করুন',
+      shareInvite: 'আজকের ৫টি সুরের মেলোডি কি শুনে ধরতে পারবেন? EarWordle খেলুন!',
+      linkCopied: 'লিঙ্ক কপি হয়েছে!',
+      errorTitle: 'একটি সমস্যা হয়েছে। রিলোড করুন বা সেটিংস রিসেট করুন।',
+      errorReload: 'রিলোড',
+      errorReset: 'সেটিংস রিসেট'
     },
     id: {
       pageTitle: 'EarWordle Tebak Melodi',
@@ -2877,7 +3164,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: 'Mulai mendengar',
       shareTagPractice: 'Latihan',
       rowReplayLabel: n => `Baris ${n} — ketuk untuk putar ulang`,
-      shareFail: 'Berbagi dibatalkan atau tidak tersedia.'
+      shareFail: 'Berbagi dibatalkan atau tidak tersedia.',
+      shareApp: 'Bagikan EarWordle',
+      shareInvite: 'Bisa menebak melodi 5 nada hari ini lewat pendengaran? Mainkan EarWordle!',
+      linkCopied: 'Tautan disalin!',
+      errorTitle: 'Terjadi kesalahan. Muat ulang atau atur ulang setelan lokal.',
+      errorReload: 'Muat ulang',
+      errorReset: 'Atur ulang'
     },
     vi: {
       pageTitle: 'EarWordle Đoán Giai Điệu',
@@ -2925,7 +3218,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: 'Bắt đầu nghe',
       shareTagPractice: 'Luyện tập',
       rowReplayLabel: n => `Hàng ${n} — chạm để nghe lại`,
-      shareFail: 'Đã hủy chia sẻ hoặc không khả dụng.'
+      shareFail: 'Đã hủy chia sẻ hoặc không khả dụng.',
+      shareApp: 'Chia sẻ EarWordle',
+      shareInvite: 'Bạn có thể nghe và đoán giai điệu 5 nốt hôm nay không? Chơi EarWordle!',
+      linkCopied: 'Đã sao chép liên kết!',
+      errorTitle: 'Đã xảy ra lỗi. Tải lại hoặc đặt lại cài đặt cục bộ.',
+      errorReload: 'Tải lại',
+      errorReset: 'Đặt lại'
     },
     th: {
       pageTitle: 'EarWordle ทายทำนอง',
@@ -2973,7 +3272,13 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       startPlay: 'เริ่มฟังเสียง',
       shareTagPractice: 'ฝึกซ้อม',
       rowReplayLabel: n => `แถวที่ ${n} — แตะเพื่อฟังซ้ำ`,
-      shareFail: 'ยกเลิกการแชร์หรือไม่พร้อมใช้งาน'
+      shareFail: 'ยกเลิกการแชร์หรือไม่พร้อมใช้งาน',
+      shareApp: 'แชร์ EarWordle',
+      shareInvite: 'คุณทายทำนอง 5 โน้ตวันนี้จากเสียงได้ไหม? มาเล่น EarWordle กัน!',
+      linkCopied: 'คัดลอกลิงก์แล้ว!',
+      errorTitle: 'เกิดข้อผิดพลาด ลองโหลดใหม่หรือรีเซ็ตการตั้งค่า',
+      errorReload: 'โหลดใหม่',
+      errorReset: 'รีเซ็ตการตั้งค่า'
     }
   };
 
@@ -3232,6 +3537,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     vinylIcon: document.getElementById('vinylIcon'),
     puzzleBadge: document.getElementById('puzzleBadge'),
     language: document.getElementById('language'),
+    shareAppBtn: document.getElementById('shareAppBtn'),
     helpBtn: document.getElementById('help'),
     playTargetBtn: document.getElementById('playTargetBtn'),
     playIcon: document.getElementById('playIcon'),
@@ -3293,7 +3599,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   };
 
   let toastTimer = null;
-  function showToast(msg, duration = 2200) {
+  function showToast(msg, duration = 1800) {
     el.toast.textContent = msg;
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
@@ -3304,15 +3610,11 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const now = Date.now();
     if (now - lastAudioWarnAt < 4000) return;
     lastAudioWarnAt = now;
-    showToast(getGameText(currentLang).audioBlocked, 3000);
+    showToast(getGameText(currentLang).audioBlocked, 2600);
   };
 
   function isMuteTipDismissed() {
-    try {
-      return localStorage.getItem(MUTE_TIP_KEY) === '1';
-    } catch {
-      return false;
-    }
+    return storageGet(MUTE_TIP_KEY) === '1';
   }
 
   function updateMuteTipVisibility() {
@@ -3324,12 +3626,8 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
      7. Language Handling (webapp-kit 18-locale rules)
      ======================== */
   function readSavedLang() {
-    try {
-      const value = localStorage.getItem(LANG_KEY);
-      return value && Object.hasOwn(messages, value) ? value : null;
-    } catch {
-      return null;
-    }
+    const value = storageGet(LANG_KEY);
+    return value && Object.hasOwn(messages, value) ? value : null;
   }
 
   function resolveInitialLang() {
@@ -3371,6 +3669,10 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
     el.language.options[0].textContent = base.auto;
     el.language.setAttribute('aria-label', base.language);
+    if (el.shareAppBtn) {
+      el.shareAppBtn.setAttribute('aria-label', gt.shareApp);
+      el.shareAppBtn.title = gt.shareApp;
+    }
     el.helpBtn.setAttribute('aria-label', base.help);
     el.closeHelpBtn.setAttribute('aria-label', base.close);
     el.closeResultModal.setAttribute('aria-label', base.close);
@@ -3445,20 +3747,21 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
      ======================== */
   function saveDailyState() {
     if (mode !== 'daily') return;
-    try {
-      localStorage.setItem(DAILY_KEY, JSON.stringify({
-        guesses,
-        evaluations,
-        gameStatus
-      }));
-    } catch { /* ignore storage restrictions */ }
+    storageSet(DAILY_KEY, JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      guesses,
+      evaluations,
+      gameStatus
+    }));
   }
 
   function loadDailyState() {
     try {
-      const raw = localStorage.getItem(DAILY_KEY);
+      const raw = storageGet(DAILY_KEY);
       if (!raw) return;
       const data = JSON.parse(raw);
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+      if (data.schemaVersion !== undefined && data.schemaVersion !== SCHEMA_VERSION) return;
       if (!Array.isArray(data.guesses) || !Array.isArray(data.evaluations)) return;
       if (data.guesses.length !== data.evaluations.length || data.guesses.length > MAX_ATTEMPTS) return;
       const validNote = id => Object.hasOwn(NOTE_MAP, id);
@@ -3473,11 +3776,15 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   }
 
   function readStats() {
+    const empty = { schemaVersion: SCHEMA_VERSION, played: 0, won: 0, streak: 0, maxStreak: 0, lastDate: '' };
     try {
-      const raw = localStorage.getItem(STATS_KEY);
-      if (!raw) return { played: 0, won: 0, streak: 0, maxStreak: 0, lastDate: '' };
+      const raw = storageGet(STATS_KEY);
+      if (!raw) return empty;
       const data = JSON.parse(raw);
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return empty;
+      if (data.schemaVersion !== undefined && data.schemaVersion !== SCHEMA_VERSION) return empty;
       return {
+        schemaVersion: SCHEMA_VERSION,
         played: Number.isInteger(data.played) && data.played >= 0 ? data.played : 0,
         won: Number.isInteger(data.won) && data.won >= 0 ? data.won : 0,
         streak: Number.isInteger(data.streak) && data.streak >= 0 ? data.streak : 0,
@@ -3485,7 +3792,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         lastDate: typeof data.lastDate === 'string' ? data.lastDate : ''
       };
     } catch {
-      return { played: 0, won: 0, streak: 0, maxStreak: 0, lastDate: '' };
+      return empty;
     }
   }
 
@@ -3503,9 +3810,8 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       stats.streak = 0;
     }
     stats.lastDate = daily.dateKey;
-    try {
-      localStorage.setItem(STATS_KEY, JSON.stringify(stats));
-    } catch { /* ignore */ }
+    stats.schemaVersion = SCHEMA_VERSION;
+    storageSet(STATS_KEY, JSON.stringify(stats));
   }
 
   function getPreviousDateKey(dateKey) {
@@ -3525,6 +3831,12 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       row.dataset.row = String(r);
       row.addEventListener('click', () => {
         if (r < guesses.length && !isAnimating) {
+          replayRow(r);
+        }
+      });
+      row.addEventListener('keydown', e => {
+        if ((e.key === 'Enter' || e.key === ' ') && r < guesses.length && !isAnimating) {
+          e.preventDefault();
           replayRow(r);
         }
       });
@@ -3602,8 +3914,12 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       rowEl.classList.toggle('submitted', submitted);
       if (submitted) {
         rowEl.setAttribute('aria-label', gt.rowReplayLabel(r + 1));
+        rowEl.setAttribute('role', 'button');
+        rowEl.setAttribute('tabindex', '0');
       } else {
         rowEl.removeAttribute('aria-label');
+        rowEl.removeAttribute('role');
+        rowEl.removeAttribute('tabindex');
       }
 
       for (let c = 0; c < MELODY_LEN; c++) {
@@ -3857,7 +4173,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   /* ========================
      12. Share & Result Dialog
      ======================== */
-  function buildShareText() {
+  function buildShareText(includeUrl = true) {
     const gt = getGameText(currentLang);
     const score = gameStatus === 'won' ? `${guesses.length}/${MAX_ATTEMPTS}` : `X/${MAX_ATTEMPTS}`;
     const tag = mode === 'daily'
@@ -3866,7 +4182,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const rows = evaluations.map(row =>
       row.map(st => st === 'correct' ? '🟩' : st === 'present' ? '🟨' : '⬜').join('')
     );
-    const urlLine = location.protocol === 'https:' ? '\nhttps://peterkuo.github.io/ear-wordle/' : '';
+    const urlLine = includeUrl ? `\n${CANONICAL_URL}` : '';
     return `🎵 EarWordle ${tag} ${score}\n${rows.join('\n')}${urlLine}`;
   }
 
@@ -3912,19 +4228,22 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     }
   }
 
-  function copyShareResult() {
-    const text = buildShareText();
+  function copyText(text, successMsg) {
     const gt = getGameText(currentLang);
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text)
-        .then(() => showToast(gt.copied))
-        .catch(() => fallbackCopy(text));
+        .then(() => showToast(successMsg, 1800))
+        .catch(() => fallbackCopy(text, successMsg));
     } else {
-      fallbackCopy(text);
+      fallbackCopy(text, successMsg);
     }
   }
 
-  function fallbackCopy(text) {
+  function copyShareResult() {
+    copyText(buildShareText(true), getGameText(currentLang).copied);
+  }
+
+  function fallbackCopy(text, successMsg) {
     const gt = getGameText(currentLang);
     try {
       const ta = document.createElement('textarea');
@@ -3935,21 +4254,40 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       ta.select();
       const ok = document.execCommand('copy');
       ta.remove();
-      showToast(ok ? gt.copied : gt.copyFail);
+      showToast(ok ? (successMsg || gt.copied) : gt.copyFail, 1800);
     } catch {
-      showToast(gt.copyFail);
+      showToast(gt.copyFail, 1800);
     }
   }
 
   async function shareNativeResult() {
-    const text = buildShareText();
-    try {
-      await navigator.share({ text });
-    } catch (err) {
-      if (err && err.name !== 'AbortError') {
-        copyShareResult();
+    const gt = getGameText(currentLang);
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: gt.pageTitle, text: buildShareText(false), url: CANONICAL_URL });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
       }
     }
+    copyShareResult();
+  }
+
+  async function shareApp() {
+    const gt = getGameText(currentLang);
+    const finished = gameStatus !== 'playing';
+    const textBody = finished ? buildShareText(false) : gt.shareInvite;
+    const copyPayload = finished ? buildShareText(true) : CANONICAL_URL;
+    const okMsg = finished ? gt.copied : gt.linkCopied;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: gt.pageTitle, text: textBody, url: CANONICAL_URL });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    copyText(copyPayload, okMsg);
   }
 
   function startRandomPractice() {
@@ -3982,28 +4320,28 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   /* ========================
      13. Event Wiring
      ======================== */
-  el.version.textContent = typeof RELEASE === 'string' ? RELEASE : 'v002';
+  el.version.textContent = typeof RELEASE === 'string' ? RELEASE : 'v003';
 
   if (el.muteTipClose) {
     el.muteTipClose.addEventListener('click', () => {
       if (el.muteTip) el.muteTip.hidden = true;
-      try {
-        localStorage.setItem(MUTE_TIP_KEY, '1');
-      } catch { /* ignore */ }
+      storageSet(MUTE_TIP_KEY, '1');
     });
   }
 
   el.language.addEventListener('change', () => {
     const val = el.language.value;
-    try {
-      if (val === 'auto') localStorage.removeItem(LANG_KEY);
-      else localStorage.setItem(LANG_KEY, val);
-    } catch { /* ignore */ }
+    if (val === 'auto') storageRemove(LANG_KEY);
+    else storageSet(LANG_KEY, val);
     const next = val === 'auto'
       ? detectLanguage(navigator.languages, navigator.language)
       : val;
     applyLanguage(next);
   });
+
+  if (el.shareAppBtn) {
+    el.shareAppBtn.addEventListener('click', shareApp);
+  }
 
   el.helpBtn.addEventListener('click', () => {
     if (!el.helpDialog.open) el.helpDialog.showModal();
@@ -4037,9 +4375,21 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
   window.addEventListener('keydown', e => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (el.resultDialog.open || el.helpDialog.open) return;
+    if (el.resultDialog.open || el.helpDialog.open) {
+      if (e.key === 'Escape') {
+        if (el.helpDialog.open) el.helpDialog.close();
+        if (el.resultDialog.open) el.resultDialog.close();
+      }
+      return;
+    }
     const tag = e.target && e.target.tagName;
     if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+    if (e.key === '?') {
+      e.preventDefault();
+      el.helpDialog.showModal();
+      return;
+    }
 
     const k = e.key.toLowerCase();
     if (Object.hasOwn(KEY_TO_NOTE, k)) {

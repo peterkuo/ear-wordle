@@ -6,6 +6,11 @@
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#141418">
   <meta name="description" content="EarWordle — a copyright-free daily 5-note melody guessing game with a built-in WebAudio electric piano. Works offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="EarWordle">
+  <meta property="og:description" content="EarWordle — a copyright-free daily 5-note melody guessing game with a built-in WebAudio electric piano. Works offline.">
+  <meta property="og:url" content="https://peterkuo.github.io/ear-wordle/">
+  <meta property="og:image" content="https://peterkuo.github.io/ear-wordle/icons/app-512.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="EarWordle">
   <title>EarWordle</title>
@@ -39,12 +44,19 @@
             <strong class="brand-title" dir="ltr">EarWordle</strong>
             <span class="puzzle-badge" id="puzzleBadge" dir="ltr">#001</span>
           </div>
-          <small class="release" dir="ltr"><span id="version">v002</span> · Beta by TaiOne</small>
+          <small class="release" dir="ltr"><span id="version">v003</span> · Beta by TaiOne</small>
         </div>
       </div>
 
       <div class="topbar-right">
         <select id="language" aria-label="Language"></select>
+        <button id="shareAppBtn" type="button" class="icon-btn share-icon-btn" aria-label="Share EarWordle" title="Share EarWordle">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"/>
+            <path d="M7 8l5-5 5 5"/>
+            <path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>
+          </svg>
+        </button>
         <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -112,6 +124,14 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <aside class="error-banner" id="errorBanner" hidden role="alert">
+    <span id="errorBannerText">Something went wrong. Reload or reset local settings.</span>
+    <div class="error-banner-actions">
+      <button id="errorReloadBtn" type="button" class="error-btn primary">Reload</button>
+      <button id="errorResetBtn" type="button" class="error-btn">Reset settings</button>
+    </div>
+  </aside>
 
   <!-- Result & Share Dialog -->
   <dialog id="resultDialog" class="modal-dialog" aria-labelledby="resultTitle">

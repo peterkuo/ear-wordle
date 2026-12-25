@@ -88,6 +88,82 @@
 
   const MAX_ATTEMPTS = 6;
   const MELODY_LEN = 5;
+  const SCHEMA_VERSION = 1;
+  const CANONICAL_URL = 'https://peterkuo.github.io/ear-wordle/';
+
+  /* ========================
+     1b. Safe Storage & Global Error Escape Hatch (R009 compatible)
+     ======================== */
+  function storageGet(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function storageSet(key, value) {
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function storageRemove(key) {
+    try {
+      localStorage.removeItem(key);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  let errorBannerShown = false;
+  let errorBannerBound = false;
+  function showErrorBanner() {
+    if (errorBannerShown) return;
+    const banner = document.getElementById('errorBanner');
+    if (!banner) return;
+    errorBannerShown = true;
+    const gt = typeof GAME_TEXT === 'object' && GAME_TEXT[currentLang] ? GAME_TEXT[currentLang] : null;
+    const textEl = document.getElementById('errorBannerText');
+    const reloadEl = document.getElementById('errorReloadBtn');
+    const resetEl = document.getElementById('errorResetBtn');
+    if (textEl && gt) textEl.textContent = gt.errorTitle;
+    if (reloadEl && gt) reloadEl.textContent = gt.errorReload;
+    if (resetEl && gt) resetEl.textContent = gt.errorReset;
+    if (!errorBannerBound) {
+      errorBannerBound = true;
+      if (reloadEl) {
+        reloadEl.addEventListener('click', () => {
+          window.history.go(0);
+        });
+      }
+      if (resetEl) {
+        resetEl.addEventListener('click', () => {
+          try { storageRemove(LANG_KEY); } catch { /* ignore */ }
+          try { storageRemove(DAILY_KEY); } catch { /* ignore */ }
+          try { storageRemove(STATS_KEY); } catch { /* ignore */ }
+          try { storageRemove(MUTE_TIP_KEY); } catch { /* ignore */ }
+          window.history.go(0);
+        });
+      }
+    }
+    banner.hidden = false;
+  }
+
+  window.addEventListener('error', event => {
+    const msg = event && typeof event.message === 'string' ? event.message : '';
+    if (msg === 'Script error.' && !event.filename && !event.lineno) return;
+    if (msg.includes('ResizeObserver loop')) return;
+    showErrorBanner();
+  });
+
+  window.addEventListener('unhandledrejection', () => {
+    showErrorBanner();
+  });
 
   /* ========================
      2. Game UI Text (all 18 supported languages)
@@ -105,7 +181,7 @@
       del: 'Delete',
       preview: 'Preview',
       submit: 'Submit',
-      kbdHint: 'Keys: A–K for C4–C5 · Space Listen · Backspace Delete · Enter Submit',
+      kbdHint: 'Keys: A–K for C4–C5 · Space Listen · Backspace Delete · Enter Submit · ? Help',
       practiceBadge: 'Practice',
       needFive: 'Play all 5 notes before submitting!',
       noNotesPreview: 'Play some notes first to preview.',
@@ -139,7 +215,13 @@
       startPlay: 'Start listening',
       shareTagPractice: 'Practice',
       rowReplayLabel: n => `Row ${n} — tap to replay`,
-      shareFail: 'Share cancelled or unavailable — copied text instead.'
+      shareFail: 'Share cancelled or unavailable — copied text instead.',
+      shareApp: 'Share EarWordle',
+      shareInvite: 'Can you guess today’s 5-note C major melody by ear? Play EarWordle!',
+      linkCopied: 'Link copied!',
+      errorTitle: 'Something went wrong. Reload or reset local settings.',
+      errorReload: 'Reload',
+      errorReset: 'Reset settings'
     },
     'zh-TW': {
       pageTitle: 'EarWordle 聽音猜旋律',
@@ -153,7 +235,7 @@
       del: '刪除',
       preview: '試聽',
       submit: '送出',
-      kbdHint: '鍵盤：A–K 彈奏 C4–C5 ｜ 空白鍵聽題目 ｜ Backspace 刪除 ｜ Enter 送出',
+      kbdHint: '鍵盤：A–K 彈奏 C4–C5 ｜ 空白鍵聽題目 ｜ Backspace 刪除 ｜ Enter 送出 ｜ ? 說明',
       practiceBadge: '隨機練習',
       needFive: '請先彈滿 5 個音符再送出！',
       noNotesPreview: '目前還沒有輸入音符喔',
@@ -187,7 +269,13 @@
       startPlay: '開始聽音挑戰',
       shareTagPractice: '練習',
       rowReplayLabel: n => `第 ${n} 次猜測 — 點擊重聽`,
-      shareFail: '系統分享已取消或不可用。'
+      shareFail: '系統分享已取消或不可用。',
+      shareApp: '分享 EarWordle',
+      shareInvite: '你能用耳朵聽出今天的 5 音符旋律嗎？一起玩 EarWordle！',
+      linkCopied: '已複製網址！',
+      errorTitle: '發生未預期錯誤，可重新載入或重設本機設定。',
+      errorReload: '重新載入',
+      errorReset: '重設設定'
     },
     'zh-CN': {
       pageTitle: 'EarWordle 听音猜旋律',
@@ -235,7 +323,13 @@
       startPlay: '开始听音挑战',
       shareTagPractice: '练习',
       rowReplayLabel: n => `第 ${n} 次猜测 — 点击重听`,
-      shareFail: '系统分享已取消或不可用。'
+      shareFail: '系统分享已取消或不可用。',
+      shareApp: '分享 EarWordle',
+      shareInvite: '你能用耳朵听出今天的 5 音符旋律吗？来玩 EarWordle！',
+      linkCopied: '已复制链接！',
+      errorTitle: '发生意外错误，可重新加载或重置本地设置。',
+      errorReload: '重新加载',
+      errorReset: '重置设置'
     },
     ja: {
       pageTitle: 'EarWordle 音当てメロディ',
@@ -283,7 +377,13 @@
       startPlay: '聴音スタート',
       shareTagPractice: '練習',
       rowReplayLabel: n => `${n}行目を再生`,
-      shareFail: '共有がキャンセルまたは利用できません。'
+      shareFail: '共有がキャンセルまたは利用できません。',
+      shareApp: 'EarWordle を共有',
+      shareInvite: '今日の5音メロディ、耳だけで当てられる？EarWordle に挑戦！',
+      linkCopied: 'リンクをコピーしました！',
+      errorTitle: '問題が発生しました。再読み込みか設定リセットをお試しください。',
+      errorReload: '再読み込み',
+      errorReset: '設定をリセット'
     },
     ko: {
       pageTitle: 'EarWordle 멜로디 퀴즈',
@@ -331,7 +431,13 @@
       startPlay: '듣기 시작',
       shareTagPractice: '연습',
       rowReplayLabel: n => `${n}번째 줄 다시 듣기`,
-      shareFail: '공유가 취소되었거나 사용할 수 없습니다.'
+      shareFail: '공유가 취소되었거나 사용할 수 없습니다.',
+      shareApp: 'EarWordle 공유',
+      shareInvite: '오늘의 5음 멜로디를 귀로 맞혀 보세요! EarWordle',
+      linkCopied: '링크를 복사했습니다!',
+      errorTitle: '오류가 발생했습니다. 새로고침하거나 설정을 초기화하세요.',
+      errorReload: '새로고침',
+      errorReset: '설정 초기화'
     },
     es: {
       pageTitle: 'EarWordle Melodía',
@@ -379,7 +485,13 @@
       startPlay: 'Empezar a escuchar',
       shareTagPractice: 'Práctica',
       rowReplayLabel: n => `Fila ${n} — toca para repetir`,
-      shareFail: 'Compartir cancelado o no disponible.'
+      shareFail: 'Compartir cancelado o no disponible.',
+      shareApp: 'Compartir EarWordle',
+      shareInvite: '¿Puedes adivinar de oído la melodía de 5 notas de hoy? ¡Juega EarWordle!',
+      linkCopied: '¡Enlace copiado!',
+      errorTitle: 'Algo salió mal. Recarga o restablece los ajustes locales.',
+      errorReload: 'Recargar',
+      errorReset: 'Restablecer'
     },
     pt: {
       pageTitle: 'EarWordle Melodia',
@@ -427,7 +539,13 @@
       startPlay: 'Começar a ouvir',
       shareTagPractice: 'Treino',
       rowReplayLabel: n => `Linha ${n} — toque para ouvir`,
-      shareFail: 'Compartilhamento cancelado ou indisponível.'
+      shareFail: 'Compartilhamento cancelado ou indisponível.',
+      shareApp: 'Compartilhar EarWordle',
+      shareInvite: 'Consegue adivinhar de ouvido a melodia de 5 notas de hoje? Jogue EarWordle!',
+      linkCopied: 'Link copiado!',
+      errorTitle: 'Algo deu errado. Recarregue ou redefina os ajustes locais.',
+      errorReload: 'Recarregar',
+      errorReset: 'Redefinir'
     },
     fr: {
       pageTitle: 'EarWordle Mélodie',
@@ -475,7 +593,13 @@
       startPlay: 'Commencer l’écoute',
       shareTagPractice: 'Essai',
       rowReplayLabel: n => `Ligne ${n} — toucher pour réécouter`,
-      shareFail: 'Partage annulé ou indisponible.'
+      shareFail: 'Partage annulé ou indisponible.',
+      shareApp: 'Partager EarWordle',
+      shareInvite: 'Saurez-vous deviner à l’oreille la mélodie de 5 notes du jour ? Jouez à EarWordle !',
+      linkCopied: 'Lien copié !',
+      errorTitle: 'Une erreur s’est produite. Rechargez ou réinitialisez les réglages.',
+      errorReload: 'Recharger',
+      errorReset: 'Réinitialiser'
     },
     de: {
       pageTitle: 'EarWordle Melodie',
@@ -523,7 +647,13 @@
       startPlay: 'Jetzt anhören',
       shareTagPractice: 'Übung',
       rowReplayLabel: n => `Zeile ${n} — erneut abspielen`,
-      shareFail: 'Teilen abgebrochen oder nicht verfügbar.'
+      shareFail: 'Teilen abgebrochen oder nicht verfügbar.',
+      shareApp: 'EarWordle teilen',
+      shareInvite: 'Errätst du die heutige 5-Ton-Melodie nach Gehör? Spiele EarWordle!',
+      linkCopied: 'Link kopiert!',
+      errorTitle: 'Etwas ist schiefgelaufen. Neu laden oder Einstellungen zurücksetzen.',
+      errorReload: 'Neu laden',
+      errorReset: 'Zurücksetzen'
     },
     it: {
       pageTitle: 'EarWordle Melodia',
@@ -571,7 +701,13 @@
       startPlay: 'Inizia ad ascoltare',
       shareTagPractice: 'Pratica',
       rowReplayLabel: n => `Riga ${n} — tocca per riascoltare`,
-      shareFail: 'Condivisione annullata o non disponibile.'
+      shareFail: 'Condivisione annullata o non disponibile.',
+      shareApp: 'Condividi EarWordle',
+      shareInvite: 'Riesci a indovinare a orecchio la melodia di 5 note di oggi? Gioca a EarWordle!',
+      linkCopied: 'Link copiato!',
+      errorTitle: 'Qualcosa è andato storto. Ricarica o reimposta le impostazioni.',
+      errorReload: 'Ricarica',
+      errorReset: 'Reimposta'
     },
     ru: {
       pageTitle: 'EarWordle Угадай мелодию',
@@ -619,7 +755,13 @@
       startPlay: 'Начать прослушивание',
       shareTagPractice: 'Тренировка',
       rowReplayLabel: n => `Строка ${n} — нажать для повтора`,
-      shareFail: 'Поделиться отменено или недоступно.'
+      shareFail: 'Поделиться отменено или недоступно.',
+      shareApp: 'Поделиться EarWordle',
+      shareInvite: 'Сможете угадать сегодняшнюю мелодию из 5 нот на слух? Сыграйте в EarWordle!',
+      linkCopied: 'Ссылка скопирована!',
+      errorTitle: 'Произошла ошибка. Перезагрузите или сбросьте настройки.',
+      errorReload: 'Обновить',
+      errorReset: 'Сбросить'
     },
     tr: {
       pageTitle: 'EarWordle Melodi',
@@ -667,7 +809,13 @@
       startPlay: 'Dinlemeye başla',
       shareTagPractice: 'Alıştırma',
       rowReplayLabel: n => `${n}. satır — tekrar dinle`,
-      shareFail: 'Paylaşım iptal edildi veya kullanılamıyor.'
+      shareFail: 'Paylaşım iptal edildi veya kullanılamıyor.',
+      shareApp: 'EarWordle’ı paylaş',
+      shareInvite: 'Bugünün 5 notalık melodisini kulaktan bulabilir misin? EarWordle oyna!',
+      linkCopied: 'Bağlantı kopyalandı!',
+      errorTitle: 'Bir sorun oluştu. Yeniden yükleyin veya ayarları sıfırlayın.',
+      errorReload: 'Yeniden yükle',
+      errorReset: 'Ayarları sıfırla'
     },
     ar: {
       pageTitle: 'EarWordle خمن اللحن',
@@ -715,7 +863,13 @@
       startPlay: 'ابدأ الاستماع',
       shareTagPractice: 'تدريب',
       rowReplayLabel: n => `الصف ${n} — اضغط لإعادة الاستماع`,
-      shareFail: 'تم إلغاء المشاركة أو أنها غير متاحة.'
+      shareFail: 'تم إلغاء المشاركة أو أنها غير متاحة.',
+      shareApp: 'مشاركة EarWordle',
+      shareInvite: 'هل يمكنك تخمين لحن اليوم المكوّن من 5 نغمات سمعًا؟ العب EarWordle!',
+      linkCopied: 'تم نسخ الرابط!',
+      errorTitle: 'حدث خطأ غير متوقع. أعد التحميل أو أعد ضبط الإعدادات.',
+      errorReload: 'إعادة التحميل',
+      errorReset: 'إعادة الضبط'
     },
     hi: {
       pageTitle: 'EarWordle धुन पहचानो',
@@ -763,7 +917,13 @@
       startPlay: 'सुनना शुरू करें',
       shareTagPractice: 'अभ्यास',
       rowReplayLabel: n => `पंक्ति ${n} — दोबारा सुनने के लिए टैप करें`,
-      shareFail: 'शेयर रद्द हुआ या उपलब्ध नहीं है।'
+      shareFail: 'शेयर रद्द हुआ या उपलब्ध नहीं है।',
+      shareApp: 'EarWordle शेयर करें',
+      shareInvite: 'क्या आप आज की 5 सुरों की धुन सुनकर पहचान सकते हैं? EarWordle खेलें!',
+      linkCopied: 'लिंक कॉपी हो गया!',
+      errorTitle: 'कुछ गड़बड़ हो गई। रीलोड करें या सेटिंग्स रीसेट करें।',
+      errorReload: 'रीलोड करें',
+      errorReset: 'सेटिंग्स रीसेट'
     },
     bn: {
       pageTitle: 'EarWordle সুর চেনা',
@@ -811,7 +971,13 @@
       startPlay: 'শোনা শুরু করুন',
       shareTagPractice: 'অনুশীলন',
       rowReplayLabel: n => `সারি ${n} — আবার শুনতে ট্যাপ করুন`,
-      shareFail: 'শেয়ার বাতিল বা অনুপলব্ধ।'
+      shareFail: 'শেয়ার বাতিল বা অনুপলব্ধ।',
+      shareApp: 'EarWordle শেয়ার করুন',
+      shareInvite: 'আজকের ৫টি সুরের মেলোডি কি শুনে ধরতে পারবেন? EarWordle খেলুন!',
+      linkCopied: 'লিঙ্ক কপি হয়েছে!',
+      errorTitle: 'একটি সমস্যা হয়েছে। রিলোড করুন বা সেটিংস রিসেট করুন।',
+      errorReload: 'রিলোড',
+      errorReset: 'সেটিংস রিসেট'
     },
     id: {
       pageTitle: 'EarWordle Tebak Melodi',
@@ -859,7 +1025,13 @@
       startPlay: 'Mulai mendengar',
       shareTagPractice: 'Latihan',
       rowReplayLabel: n => `Baris ${n} — ketuk untuk putar ulang`,
-      shareFail: 'Berbagi dibatalkan atau tidak tersedia.'
+      shareFail: 'Berbagi dibatalkan atau tidak tersedia.',
+      shareApp: 'Bagikan EarWordle',
+      shareInvite: 'Bisa menebak melodi 5 nada hari ini lewat pendengaran? Mainkan EarWordle!',
+      linkCopied: 'Tautan disalin!',
+      errorTitle: 'Terjadi kesalahan. Muat ulang atau atur ulang setelan lokal.',
+      errorReload: 'Muat ulang',
+      errorReset: 'Atur ulang'
     },
     vi: {
       pageTitle: 'EarWordle Đoán Giai Điệu',
@@ -907,7 +1079,13 @@
       startPlay: 'Bắt đầu nghe',
       shareTagPractice: 'Luyện tập',
       rowReplayLabel: n => `Hàng ${n} — chạm để nghe lại`,
-      shareFail: 'Đã hủy chia sẻ hoặc không khả dụng.'
+      shareFail: 'Đã hủy chia sẻ hoặc không khả dụng.',
+      shareApp: 'Chia sẻ EarWordle',
+      shareInvite: 'Bạn có thể nghe và đoán giai điệu 5 nốt hôm nay không? Chơi EarWordle!',
+      linkCopied: 'Đã sao chép liên kết!',
+      errorTitle: 'Đã xảy ra lỗi. Tải lại hoặc đặt lại cài đặt cục bộ.',
+      errorReload: 'Tải lại',
+      errorReset: 'Đặt lại'
     },
     th: {
       pageTitle: 'EarWordle ทายทำนอง',
@@ -955,7 +1133,13 @@
       startPlay: 'เริ่มฟังเสียง',
       shareTagPractice: 'ฝึกซ้อม',
       rowReplayLabel: n => `แถวที่ ${n} — แตะเพื่อฟังซ้ำ`,
-      shareFail: 'ยกเลิกการแชร์หรือไม่พร้อมใช้งาน'
+      shareFail: 'ยกเลิกการแชร์หรือไม่พร้อมใช้งาน',
+      shareApp: 'แชร์ EarWordle',
+      shareInvite: 'คุณทายทำนอง 5 โน้ตวันนี้จากเสียงได้ไหม? มาเล่น EarWordle กัน!',
+      linkCopied: 'คัดลอกลิงก์แล้ว!',
+      errorTitle: 'เกิดข้อผิดพลาด ลองโหลดใหม่หรือรีเซ็ตการตั้งค่า',
+      errorReload: 'โหลดใหม่',
+      errorReset: 'รีเซ็ตการตั้งค่า'
     }
   };
 
@@ -1214,6 +1398,7 @@
     vinylIcon: document.getElementById('vinylIcon'),
     puzzleBadge: document.getElementById('puzzleBadge'),
     language: document.getElementById('language'),
+    shareAppBtn: document.getElementById('shareAppBtn'),
     helpBtn: document.getElementById('help'),
     playTargetBtn: document.getElementById('playTargetBtn'),
     playIcon: document.getElementById('playIcon'),
@@ -1275,7 +1460,7 @@
   };
 
   let toastTimer = null;
-  function showToast(msg, duration = 2200) {
+  function showToast(msg, duration = 1800) {
     el.toast.textContent = msg;
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
@@ -1286,15 +1471,11 @@
     const now = Date.now();
     if (now - lastAudioWarnAt < 4000) return;
     lastAudioWarnAt = now;
-    showToast(getGameText(currentLang).audioBlocked, 3000);
+    showToast(getGameText(currentLang).audioBlocked, 2600);
   };
 
   function isMuteTipDismissed() {
-    try {
-      return localStorage.getItem(MUTE_TIP_KEY) === '1';
-    } catch {
-      return false;
-    }
+    return storageGet(MUTE_TIP_KEY) === '1';
   }
 
   function updateMuteTipVisibility() {
@@ -1306,12 +1487,8 @@
      7. Language Handling (webapp-kit 18-locale rules)
      ======================== */
   function readSavedLang() {
-    try {
-      const value = localStorage.getItem(LANG_KEY);
-      return value && Object.hasOwn(messages, value) ? value : null;
-    } catch {
-      return null;
-    }
+    const value = storageGet(LANG_KEY);
+    return value && Object.hasOwn(messages, value) ? value : null;
   }
 
   function resolveInitialLang() {
@@ -1353,6 +1530,10 @@
 
     el.language.options[0].textContent = base.auto;
     el.language.setAttribute('aria-label', base.language);
+    if (el.shareAppBtn) {
+      el.shareAppBtn.setAttribute('aria-label', gt.shareApp);
+      el.shareAppBtn.title = gt.shareApp;
+    }
     el.helpBtn.setAttribute('aria-label', base.help);
     el.closeHelpBtn.setAttribute('aria-label', base.close);
     el.closeResultModal.setAttribute('aria-label', base.close);
@@ -1427,20 +1608,21 @@
      ======================== */
   function saveDailyState() {
     if (mode !== 'daily') return;
-    try {
-      localStorage.setItem(DAILY_KEY, JSON.stringify({
-        guesses,
-        evaluations,
-        gameStatus
-      }));
-    } catch { /* ignore storage restrictions */ }
+    storageSet(DAILY_KEY, JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      guesses,
+      evaluations,
+      gameStatus
+    }));
   }
 
   function loadDailyState() {
     try {
-      const raw = localStorage.getItem(DAILY_KEY);
+      const raw = storageGet(DAILY_KEY);
       if (!raw) return;
       const data = JSON.parse(raw);
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+      if (data.schemaVersion !== undefined && data.schemaVersion !== SCHEMA_VERSION) return;
       if (!Array.isArray(data.guesses) || !Array.isArray(data.evaluations)) return;
       if (data.guesses.length !== data.evaluations.length || data.guesses.length > MAX_ATTEMPTS) return;
       const validNote = id => Object.hasOwn(NOTE_MAP, id);
@@ -1455,11 +1637,15 @@
   }
 
   function readStats() {
+    const empty = { schemaVersion: SCHEMA_VERSION, played: 0, won: 0, streak: 0, maxStreak: 0, lastDate: '' };
     try {
-      const raw = localStorage.getItem(STATS_KEY);
-      if (!raw) return { played: 0, won: 0, streak: 0, maxStreak: 0, lastDate: '' };
+      const raw = storageGet(STATS_KEY);
+      if (!raw) return empty;
       const data = JSON.parse(raw);
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return empty;
+      if (data.schemaVersion !== undefined && data.schemaVersion !== SCHEMA_VERSION) return empty;
       return {
+        schemaVersion: SCHEMA_VERSION,
         played: Number.isInteger(data.played) && data.played >= 0 ? data.played : 0,
         won: Number.isInteger(data.won) && data.won >= 0 ? data.won : 0,
         streak: Number.isInteger(data.streak) && data.streak >= 0 ? data.streak : 0,
@@ -1467,7 +1653,7 @@
         lastDate: typeof data.lastDate === 'string' ? data.lastDate : ''
       };
     } catch {
-      return { played: 0, won: 0, streak: 0, maxStreak: 0, lastDate: '' };
+      return empty;
     }
   }
 
@@ -1485,9 +1671,8 @@
       stats.streak = 0;
     }
     stats.lastDate = daily.dateKey;
-    try {
-      localStorage.setItem(STATS_KEY, JSON.stringify(stats));
-    } catch { /* ignore */ }
+    stats.schemaVersion = SCHEMA_VERSION;
+    storageSet(STATS_KEY, JSON.stringify(stats));
   }
 
   function getPreviousDateKey(dateKey) {
@@ -1507,6 +1692,12 @@
       row.dataset.row = String(r);
       row.addEventListener('click', () => {
         if (r < guesses.length && !isAnimating) {
+          replayRow(r);
+        }
+      });
+      row.addEventListener('keydown', e => {
+        if ((e.key === 'Enter' || e.key === ' ') && r < guesses.length && !isAnimating) {
+          e.preventDefault();
           replayRow(r);
         }
       });
@@ -1584,8 +1775,12 @@
       rowEl.classList.toggle('submitted', submitted);
       if (submitted) {
         rowEl.setAttribute('aria-label', gt.rowReplayLabel(r + 1));
+        rowEl.setAttribute('role', 'button');
+        rowEl.setAttribute('tabindex', '0');
       } else {
         rowEl.removeAttribute('aria-label');
+        rowEl.removeAttribute('role');
+        rowEl.removeAttribute('tabindex');
       }
 
       for (let c = 0; c < MELODY_LEN; c++) {
@@ -1839,7 +2034,7 @@
   /* ========================
      12. Share & Result Dialog
      ======================== */
-  function buildShareText() {
+  function buildShareText(includeUrl = true) {
     const gt = getGameText(currentLang);
     const score = gameStatus === 'won' ? `${guesses.length}/${MAX_ATTEMPTS}` : `X/${MAX_ATTEMPTS}`;
     const tag = mode === 'daily'
@@ -1848,7 +2043,7 @@
     const rows = evaluations.map(row =>
       row.map(st => st === 'correct' ? '🟩' : st === 'present' ? '🟨' : '⬜').join('')
     );
-    const urlLine = location.protocol === 'https:' ? '\nhttps://peterkuo.github.io/ear-wordle/' : '';
+    const urlLine = includeUrl ? `\n${CANONICAL_URL}` : '';
     return `🎵 EarWordle ${tag} ${score}\n${rows.join('\n')}${urlLine}`;
   }
 
@@ -1894,19 +2089,22 @@
     }
   }
 
-  function copyShareResult() {
-    const text = buildShareText();
+  function copyText(text, successMsg) {
     const gt = getGameText(currentLang);
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text)
-        .then(() => showToast(gt.copied))
-        .catch(() => fallbackCopy(text));
+        .then(() => showToast(successMsg, 1800))
+        .catch(() => fallbackCopy(text, successMsg));
     } else {
-      fallbackCopy(text);
+      fallbackCopy(text, successMsg);
     }
   }
 
-  function fallbackCopy(text) {
+  function copyShareResult() {
+    copyText(buildShareText(true), getGameText(currentLang).copied);
+  }
+
+  function fallbackCopy(text, successMsg) {
     const gt = getGameText(currentLang);
     try {
       const ta = document.createElement('textarea');
@@ -1917,21 +2115,40 @@
       ta.select();
       const ok = document.execCommand('copy');
       ta.remove();
-      showToast(ok ? gt.copied : gt.copyFail);
+      showToast(ok ? (successMsg || gt.copied) : gt.copyFail, 1800);
     } catch {
-      showToast(gt.copyFail);
+      showToast(gt.copyFail, 1800);
     }
   }
 
   async function shareNativeResult() {
-    const text = buildShareText();
-    try {
-      await navigator.share({ text });
-    } catch (err) {
-      if (err && err.name !== 'AbortError') {
-        copyShareResult();
+    const gt = getGameText(currentLang);
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: gt.pageTitle, text: buildShareText(false), url: CANONICAL_URL });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
       }
     }
+    copyShareResult();
+  }
+
+  async function shareApp() {
+    const gt = getGameText(currentLang);
+    const finished = gameStatus !== 'playing';
+    const textBody = finished ? buildShareText(false) : gt.shareInvite;
+    const copyPayload = finished ? buildShareText(true) : CANONICAL_URL;
+    const okMsg = finished ? gt.copied : gt.linkCopied;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: gt.pageTitle, text: textBody, url: CANONICAL_URL });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    copyText(copyPayload, okMsg);
   }
 
   function startRandomPractice() {
@@ -1964,28 +2181,28 @@
   /* ========================
      13. Event Wiring
      ======================== */
-  el.version.textContent = typeof RELEASE === 'string' ? RELEASE : 'v002';
+  el.version.textContent = typeof RELEASE === 'string' ? RELEASE : 'v003';
 
   if (el.muteTipClose) {
     el.muteTipClose.addEventListener('click', () => {
       if (el.muteTip) el.muteTip.hidden = true;
-      try {
-        localStorage.setItem(MUTE_TIP_KEY, '1');
-      } catch { /* ignore */ }
+      storageSet(MUTE_TIP_KEY, '1');
     });
   }
 
   el.language.addEventListener('change', () => {
     const val = el.language.value;
-    try {
-      if (val === 'auto') localStorage.removeItem(LANG_KEY);
-      else localStorage.setItem(LANG_KEY, val);
-    } catch { /* ignore */ }
+    if (val === 'auto') storageRemove(LANG_KEY);
+    else storageSet(LANG_KEY, val);
     const next = val === 'auto'
       ? detectLanguage(navigator.languages, navigator.language)
       : val;
     applyLanguage(next);
   });
+
+  if (el.shareAppBtn) {
+    el.shareAppBtn.addEventListener('click', shareApp);
+  }
 
   el.helpBtn.addEventListener('click', () => {
     if (!el.helpDialog.open) el.helpDialog.showModal();
@@ -2019,9 +2236,21 @@
 
   window.addEventListener('keydown', e => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (el.resultDialog.open || el.helpDialog.open) return;
+    if (el.resultDialog.open || el.helpDialog.open) {
+      if (e.key === 'Escape') {
+        if (el.helpDialog.open) el.helpDialog.close();
+        if (el.resultDialog.open) el.resultDialog.close();
+      }
+      return;
+    }
     const tag = e.target && e.target.tagName;
     if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+    if (e.key === '?') {
+      e.preventDefault();
+      el.helpDialog.showModal();
+      return;
+    }
 
     const k = e.key.toLowerCase();
     if (Object.hasOwn(KEY_TO_NOTE, k)) {
