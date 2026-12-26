@@ -6,7 +6,7 @@
 
 ## 使用者已確認的偏好、專案例外及原因
 - 使用者於首發、v002 與 2026-12-25 R2 維護明確授權全面升級最新 `webapp-kit` 規範（`d6540e5`）、UI 專業打磨、自動封存舊版、自動化驗證、本機 `git commit` 與 `git push` 發布 GitHub Pages，**不修改 `webApps` 公開清單**（由協調者統一批次同步）。
-- **Beta 標記（`v003 · Beta` 維持保留理由）**：自動化檢查與無頭瀏覽器驗證全數通過，唯 iPhone Safari 實機（硬體靜音開關與動態島頂端留白）、Android Chrome 主畫面安裝及耳機音色體感仍待實機驗收，故依規範維持 `v003 · Beta`，待實機拍板後轉正。
+- **正式版狀態**：已於 `v004`（`30ba06e`）正式移除 `Beta` 標記並補齊回饋連結；本輪推進至 **`v005`**。
 - **語言**：遊戲 UI（`GAME_TEXT`）、`locales.js` 框架與 `tools/directory-names.json` 皆維持完整 **18 語系**，`pageTitle` 與公開目錄名稱一致。
 - **R053 分享歸類**：成果／互動型，`r053Placement: "main"` — 主頁頂列常駐 `#shareAppBtn`（44×44px；未完賽分享乾淨官方邀請網址 `https://peterkuo.github.io/ear-wordle/`、完賽直接分享不劇透 Emoji 戰績＋網址；優先呼叫 `navigator.share`，否則降級剪貼簿＋1.8s 不擠動版面 Toast），並保留結算彈窗與完賽後 `#openResultBtn`。
 - **R020 音訊**：純使用者互動觸發之 WebAudio 合成，無無聲音訊防休眠；`AudioContext` 無法取得或 `resume()` 失敗時提供冷卻防洗版的 `audioBlocked` toast。
@@ -28,6 +28,11 @@
 - 權利與素材詳見 `docs/RIGHTS.md`：全自創 WebAudio 合成、60 組原創 C 大調 5 音動機、自製 PNG 黑膠圖示與 MIT 授權；零外部執行期 CDN 依賴（Zero CDN Drift）。
 
 ## 本次更新的通用偏好與範本同步狀態
+- 2026-12-26 `v005`（依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修繕）：
+  - **互動死角與按鈕正名**：修正 `updateActionButtons()` 讓完賽後 `#previewBtn` 與 `#deleteBtn`/`#submitBtn` 同步停用；將 `#openResultBtn` 文案改為 18 語系「戰績・練習／Results」搭配長條圖示以徹底區隔頂列 `#shareAppBtn`；練習模式於 `.player-right`（`#backDailyStripBtn`）、`#resultDialog`（`#backToDailyBtn`）與 `#puzzleBadge` 提供一鍵返回今日每日題（完整還原今日進度）；新增 `generatePracticeMelody()` 產生獨立原創 5 音符旋律並排除 60 首每日池，杜絕練習劇透每日題。
+  - **聽覺節奏與視聽同步**：統一聆聽、試聽、列重聽與結算重播為 `350ms/音`（翻牌為 `340ms/音`）；播放中再按 `#playTargetBtn`／`Space` 可直接停止（`■ Stop`）；`#melodyDots` 播放當下依音高呈輕微上下起伏（`--dot-y`）；已送出列末格加上低調 `♫` 重聽微提示。
+  - **版面與規範基線**：`--top-gap` 僅於觸控／窄螢幕套用，桌機改為 `14px` 釋放筆電高度；未填滿 5 音時收斂 `#submitBtn` 強調色焦點；`<=360px` 不再隱藏 `#puzzleBadge`；`#toast` 升級 `popover="manual"` Top Layer（R098）；`#errorResetBtn` 加上二次點擊確認（R099）；同步對齊 `version.js`/`index.html`/`AGENTS.md`/`README.md` 至 `v005` 並重建 `offline.html`。
+  - **自動化驗收**：`node --check app.js` PASS、`node --test tools/verify.mjs` 22/22 PASS、`stability-lint` 0 error / 0 warn、`stability-smoke` 5/5 gates PASS。
 - 2026-12-25 對齊 `webapp-kit` `d6540e5`：
   - `docs/KNOWLEDGE.md` 升級四層黃金結構（≤ 150 行）。
   - `index.html` 補齊 Open Graph meta tags（`og:type`/`og:title`/`og:description`/`og:url`/`og:image`）、R053 `#shareAppBtn`、`#errorBanner`。

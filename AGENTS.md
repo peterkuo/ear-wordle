@@ -3,7 +3,7 @@
 - 本專案為獨立靜態 Web App「**EarWordle**」（無版權每日聽音反彈 Wordle），位於 `C:\projects\webApp\ear-wordle`，獨立 Git 儲存庫，分支 `main`。
 - 共用規範以同層 `../webapp-kit/`（`AGENTS.md`、`design.md`、`languages.md`、`legal.md`、`publishing.md`）為準；離線快照位於 `docs/WEBAPP-RULES.md`。
 - 溝通與交接使用繁體中文（台灣）；公開網頁預設原文、HTML `lang="en"`、`README.md` 與 GitHub About 使用英文。
-- 預設顯示 **Beta** 低調試作標記：`version.js` 維持三位數標準格式 `const RELEASE = 'v003';`（隨發布遞增），頁首顯示 `<span id="version">v003</span> · Beta by TaiOne`（純文字不可點擊、符合 R042）。
+- 版本格式：`version.js` 維持三位數標準格式 `const RELEASE = 'v005';`（隨發布遞增；已於 `v004` 正式解除 `Beta`），頁首顯示 `<span id="version">v005</span> by TaiOne`。
 - **語言**：`v002` 起遊戲 UI（`GAME_TEXT`）、`locales.js` 框架說明與 `tools/directory-names.json` 皆維持完整 18 語系（由 `verify.mjs` 守護）。
 - **音訊原則（R020）**：所有電鋼琴聲音皆為純前端 WebAudio 即時合成，僅於使用者互動後啟動，嚴禁加入無聲音訊防止休眠。
 - **R053 分享歸類**：屬成果／互動型，於主頁頂列提供 `#shareAppBtn`（未完賽分享乾淨邀請網址、完賽直接分享不劇透 Emoji 戰績；支援 `navigator.share` 與剪貼簿＋1.8s Toast 降級），並保留結算彈窗與完賽後主頁 `#openResultBtn`。

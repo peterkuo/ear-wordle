@@ -16,6 +16,7 @@
   ];
 
   const NOTE_MAP = Object.fromEntries(NOTES.map(n => [n.id, n]));
+  const NOTE_DEGREE = Object.fromEntries(NOTES.map((n, idx) => [n.id, idx]));
   const KEY_TO_NOTE = Object.fromEntries(NOTES.map(n => [n.key.toLowerCase(), n.id]));
 
   // 60 original, copyright-free 5-note C major tonal motifs (white keys C4-C5).
@@ -86,8 +87,11 @@
   // difficulty tiers (max leap <= 4 scale degrees, minimal adjacent similarity).
   const DAILY_ORDER = [1,34,40,9,11,22,23,54,4,19,50,24,38,25,48,16,52,29,5,0,32,17,2,53,21,51,12,45,8,15,28,39,35,37,49,44,56,33,30,41,10,3,31,43,14,46,42,18,26,55,59,27,58,7,6,47,20,36,13,57];
 
+  const DAILY_MELODY_SET = new Set(MELODY_POOL.map(m => m.join('-')));
   const MAX_ATTEMPTS = 6;
   const MELODY_LEN = 5;
+  const NOTE_STEP_MS = 350;
+  const FLIP_STEP_MS = 340;
   const SCHEMA_VERSION = 1;
   const CANONICAL_URL = 'https://peterkuo.github.io/ear-wordle/';
 
@@ -142,7 +146,22 @@
         });
       }
       if (resetEl) {
+        let resetArmed = false;
+        let resetArmTimer = null;
         resetEl.addEventListener('click', () => {
+          if (!resetArmed) {
+            resetArmed = true;
+            const curGt = typeof GAME_TEXT === 'object' && GAME_TEXT[currentLang] ? GAME_TEXT[currentLang] : null;
+            if (curGt && curGt.errorResetConfirm) resetEl.textContent = curGt.errorResetConfirm;
+            clearTimeout(resetArmTimer);
+            resetArmTimer = setTimeout(() => {
+              resetArmed = false;
+              const gtNow = typeof GAME_TEXT === 'object' && GAME_TEXT[currentLang] ? GAME_TEXT[currentLang] : null;
+              if (gtNow && gtNow.errorReset) resetEl.textContent = gtNow.errorReset;
+            }, 3500);
+            return;
+          }
+          clearTimeout(resetArmTimer);
           try { storageRemove(LANG_KEY); } catch { /* ignore */ }
           try { storageRemove(DAILY_KEY); } catch { /* ignore */ }
           try { storageRemove(STATS_KEY); } catch { /* ignore */ }
@@ -174,10 +193,14 @@
       playDaily: 'Listen',
       playPractice: 'Listen (Practice)',
       playing: 'Playing…',
+      stopPlaying: 'Stop',
       melodySub: 'C major · 5 notes · Unlimited replays',
       refC: 'Ref',
       refCTitle: 'Play C4 reference pitch',
-      openResult: 'Share',
+      openResult: 'Results',
+      backDailyShort: 'Daily',
+      backToDaily: n => `Back to Daily #${n}`,
+      backToDailyToast: n => `Returned to Daily #${n}`,
       del: 'Delete',
       preview: 'Preview',
       submit: 'Submit',
@@ -221,17 +244,22 @@
       linkCopied: 'Link copied!',
       errorTitle: 'Something went wrong. Reload or reset local settings.',
       errorReload: 'Reload',
-      errorReset: 'Reset settings'
+      errorReset: 'Reset settings',
+      errorResetConfirm: 'Tap again to reset'
     },
     'zh-TW': {
       pageTitle: 'EarWordle 聽音猜旋律',
       playDaily: '聆聽今日題目',
       playPractice: '聆聽練習題',
       playing: '播放中…',
+      stopPlaying: '停止',
       melodySub: 'C 大調 5 音符・可無限重聽',
       refC: '基準音',
       refCTitle: '播放 C4 基準音',
-      openResult: '分享',
+      openResult: '戰績・練習',
+      backDailyShort: '回今日',
+      backToDaily: n => `回到今日題目 #${n}`,
+      backToDailyToast: n => `已切回今日題目 #${n}`,
       del: '刪除',
       preview: '試聽',
       submit: '送出',
@@ -275,17 +303,22 @@
       linkCopied: '已複製網址！',
       errorTitle: '發生未預期錯誤，可重新載入或重設本機設定。',
       errorReload: '重新載入',
-      errorReset: '重設設定'
+      errorReset: '重設設定',
+      errorResetConfirm: '再按一次確認重設'
     },
     'zh-CN': {
       pageTitle: 'EarWordle 听音猜旋律',
       playDaily: '听今日题目',
       playPractice: '听练习题',
       playing: '播放中…',
+      stopPlaying: '停止',
       melodySub: 'C 大调 5 音符・可无限重听',
       refC: '基准音',
       refCTitle: '播放 C4 基准音',
-      openResult: '分享',
+      openResult: '战绩・练习',
+      backDailyShort: '回今日',
+      backToDaily: n => `回到今日题目 #${n}`,
+      backToDailyToast: n => `已切回今日题目 #${n}`,
       del: '删除',
       preview: '试听',
       submit: '提交',
@@ -329,17 +362,22 @@
       linkCopied: '已复制链接！',
       errorTitle: '发生意外错误，可重新加载或重置本地设置。',
       errorReload: '重新加载',
-      errorReset: '重置设置'
+      errorReset: '重置设置',
+      errorResetConfirm: '再按一次确认重置'
     },
     ja: {
       pageTitle: 'EarWordle 音当てメロディ',
       playDaily: '聴く',
       playPractice: '練習を聴く',
       playing: '再生中…',
+      stopPlaying: '停止',
       melodySub: 'ハ長調・5音・何度でも再生可',
       refC: '基準音',
       refCTitle: '基準音 C4 を再生',
-      openResult: '共有',
+      openResult: '戦績・練習',
+      backDailyShort: '今日へ',
+      backToDaily: n => `今日の問題 #${n} へ戻る`,
+      backToDailyToast: n => `今日の問題 #${n} に戻りました`,
       del: '削除',
       preview: '試聴',
       submit: '決定',
@@ -383,17 +421,22 @@
       linkCopied: 'リンクをコピーしました！',
       errorTitle: '問題が発生しました。再読み込みか設定リセットをお試しください。',
       errorReload: '再読み込み',
-      errorReset: '設定をリセット'
+      errorReset: '設定をリセット',
+      errorResetConfirm: 'もう一度押してリセット'
     },
     ko: {
       pageTitle: 'EarWordle 멜로디 퀴즈',
       playDaily: '듣기',
       playPractice: '연습 듣기',
       playing: '재생 중…',
+      stopPlaying: '정지',
       melodySub: '다장조 · 5음 · 무한 다시 듣기',
       refC: '기준음',
       refCTitle: 'C4 기준음 재생',
-      openResult: '공유',
+      openResult: '전적・연습',
+      backDailyShort: '오늘 문제',
+      backToDaily: n => `오늘의 문제 #${n}로 돌아가기`,
+      backToDailyToast: n => `오늘의 문제 #${n}로 돌아왔습니다`,
       del: '삭제',
       preview: '미리듣기',
       submit: '제출',
@@ -437,17 +480,22 @@
       linkCopied: '링크를 복사했습니다!',
       errorTitle: '오류가 발생했습니다. 새로고침하거나 설정을 초기화하세요.',
       errorReload: '새로고침',
-      errorReset: '설정 초기화'
+      errorReset: '설정 초기화',
+      errorResetConfirm: '한 번 더 눌러 초기화'
     },
     es: {
       pageTitle: 'EarWordle Melodía',
       playDaily: 'Escuchar',
       playPractice: 'Escuchar',
       playing: 'Sonando…',
+      stopPlaying: 'Detener',
       melodySub: 'Do mayor · 5 notas · Repeticiones ilimitadas',
       refC: 'Ref',
       refCTitle: 'Reproducir nota de referencia C4',
-      openResult: 'Compartir',
+      openResult: 'Resumen',
+      backDailyShort: 'Hoy',
+      backToDaily: n => `Volver al reto #${n}`,
+      backToDailyToast: n => `Volviste al reto #${n}`,
       del: 'Borrar',
       preview: 'Oír',
       submit: 'Enviar',
@@ -491,17 +539,22 @@
       linkCopied: '¡Enlace copiado!',
       errorTitle: 'Algo salió mal. Recarga o restablece los ajustes locales.',
       errorReload: 'Recargar',
-      errorReset: 'Restablecer'
+      errorReset: 'Restablecer',
+      errorResetConfirm: 'Pulsa de nuevo para confirmar'
     },
     pt: {
       pageTitle: 'EarWordle Melodia',
       playDaily: 'Ouvir',
       playPractice: 'Ouvir',
       playing: 'Tocando…',
+      stopPlaying: 'Parar',
       melodySub: 'Dó maior · 5 notas · Repetições ilimitadas',
       refC: 'Ref',
       refCTitle: 'Tocar nota de referência C4',
-      openResult: 'Compartilhar',
+      openResult: 'Resumo',
+      backDailyShort: 'Hoje',
+      backToDaily: n => `Voltar ao desafio #${n}`,
+      backToDailyToast: n => `Voltou ao desafio #${n}`,
       del: 'Apagar',
       preview: 'Testar',
       submit: 'Enviar',
@@ -545,17 +598,22 @@
       linkCopied: 'Link copiado!',
       errorTitle: 'Algo deu errado. Recarregue ou redefina os ajustes locais.',
       errorReload: 'Recarregar',
-      errorReset: 'Redefinir'
+      errorReset: 'Redefinir',
+      errorResetConfirm: 'Toque novamente para redefinir'
     },
     fr: {
       pageTitle: 'EarWordle Mélodie',
       playDaily: 'Écouter',
       playPractice: 'Écouter',
       playing: 'Lecture…',
+      stopPlaying: 'Arrêter',
       melodySub: 'Do majeur · 5 notes · Écoutes illimitées',
       refC: 'Réf',
       refCTitle: 'Jouer la note de référence C4',
-      openResult: 'Partager',
+      openResult: 'Bilan',
+      backDailyShort: 'Du jour',
+      backToDaily: n => `Retour au défi #${n}`,
+      backToDailyToast: n => `Retour au défi #${n}`,
       del: 'Effacer',
       preview: 'Tester',
       submit: 'Valider',
@@ -599,17 +657,22 @@
       linkCopied: 'Lien copié !',
       errorTitle: 'Une erreur s’est produite. Rechargez ou réinitialisez les réglages.',
       errorReload: 'Recharger',
-      errorReset: 'Réinitialiser'
+      errorReset: 'Réinitialiser',
+      errorResetConfirm: 'Appuyez encore pour confirmer'
     },
     de: {
       pageTitle: 'EarWordle Melodie',
       playDaily: 'Anhören',
       playPractice: 'Anhören',
       playing: 'Läuft…',
+      stopPlaying: 'Stopp',
       melodySub: 'C-Dur · 5 Töne · Unbegrenzt anhören',
       refC: 'Ref',
       refCTitle: 'Referenzton C4 abspielen',
-      openResult: 'Teilen',
+      openResult: 'Bilanz',
+      backDailyShort: 'Heute',
+      backToDaily: n => `Zurück zu #${n}`,
+      backToDailyToast: n => `Zurück zu Tagesrätsel #${n}`,
       del: 'Löschen',
       preview: 'Testen',
       submit: 'Prüfen',
@@ -653,17 +716,22 @@
       linkCopied: 'Link kopiert!',
       errorTitle: 'Etwas ist schiefgelaufen. Neu laden oder Einstellungen zurücksetzen.',
       errorReload: 'Neu laden',
-      errorReset: 'Zurücksetzen'
+      errorReset: 'Zurücksetzen',
+      errorResetConfirm: 'Erneut tippen zum Bestätigen'
     },
     it: {
       pageTitle: 'EarWordle Melodia',
       playDaily: 'Ascolta',
       playPractice: 'Ascolta',
       playing: 'In corso…',
+      stopPlaying: 'Ferma',
       melodySub: 'Do maggiore · 5 note · Ascolti illimitati',
       refC: 'Rif',
       refCTitle: 'Riproduci nota di riferimento C4',
-      openResult: 'Condividi',
+      openResult: 'Riepilogo',
+      backDailyShort: 'Oggi',
+      backToDaily: n => `Torna alla sfida #${n}`,
+      backToDailyToast: n => `Tornato alla sfida #${n}`,
       del: 'Cancella',
       preview: 'Prova',
       submit: 'Invia',
@@ -707,17 +775,22 @@
       linkCopied: 'Link copiato!',
       errorTitle: 'Qualcosa è andato storto. Ricarica o reimposta le impostazioni.',
       errorReload: 'Ricarica',
-      errorReset: 'Reimposta'
+      errorReset: 'Reimposta',
+      errorResetConfirm: 'Tocca di nuovo per confermare'
     },
     ru: {
       pageTitle: 'EarWordle Угадай мелодию',
       playDaily: 'Слушать',
       playPractice: 'Слушать',
       playing: 'Играет…',
+      stopPlaying: 'Стоп',
       melodySub: 'До мажор · 5 нот · Без лимита повторов',
       refC: 'Тон',
       refCTitle: 'Сыграть опорную ноту C4',
-      openResult: 'Поделиться',
+      openResult: 'Итоги',
+      backDailyShort: 'Сегодня',
+      backToDaily: n => `К загадке дня #${n}`,
+      backToDailyToast: n => `Возврат к загадке #${n}`,
       del: 'Стереть',
       preview: 'Проба',
       submit: 'Готово',
@@ -761,17 +834,22 @@
       linkCopied: 'Ссылка скопирована!',
       errorTitle: 'Произошла ошибка. Перезагрузите или сбросьте настройки.',
       errorReload: 'Обновить',
-      errorReset: 'Сбросить'
+      errorReset: 'Сбросить',
+      errorResetConfirm: 'Нажмите ещё раз для сброса'
     },
     tr: {
       pageTitle: 'EarWordle Melodi',
       playDaily: 'Dinle',
       playPractice: 'Dinle',
       playing: 'Çalıyor…',
+      stopPlaying: 'Durdur',
       melodySub: 'Do majör · 5 nota · Sınırsız tekrar',
       refC: 'Ref',
       refCTitle: 'C4 referans notasını çal',
-      openResult: 'Paylaş',
+      openResult: 'Sonuç',
+      backDailyShort: 'Günlük',
+      backToDaily: n => `Günlük #${n} bulmacasına dön`,
+      backToDailyToast: n => `Günlük #${n} bulmacasına dönüldü`,
       del: 'Sil',
       preview: 'Dene',
       submit: 'Gönder',
@@ -815,17 +893,22 @@
       linkCopied: 'Bağlantı kopyalandı!',
       errorTitle: 'Bir sorun oluştu. Yeniden yükleyin veya ayarları sıfırlayın.',
       errorReload: 'Yeniden yükle',
-      errorReset: 'Ayarları sıfırla'
+      errorReset: 'Ayarları sıfırla',
+      errorResetConfirm: 'Sıfırlamak için tekrar dokun'
     },
     ar: {
       pageTitle: 'EarWordle خمن اللحن',
       playDaily: 'استمع',
       playPractice: 'استمع',
       playing: 'جارٍ التشغيل…',
+      stopPlaying: 'إيقاف',
       melodySub: 'سلم دو الكبير · 5 نغمات · إعادة بلا حدود',
       refC: 'مرجع',
       refCTitle: 'تشغيل نغمة C4 المرجعية',
-      openResult: 'مشاركة',
+      openResult: 'النتائج',
+      backDailyShort: 'اليومي',
+      backToDaily: n => `العودة إلى لحن اليوم #${n}`,
+      backToDailyToast: n => `تم الرجوع إلى لحن اليوم #${n}`,
       del: 'حذف',
       preview: 'معاينة',
       submit: 'إرسال',
@@ -869,17 +952,22 @@
       linkCopied: 'تم نسخ الرابط!',
       errorTitle: 'حدث خطأ غير متوقع. أعد التحميل أو أعد ضبط الإعدادات.',
       errorReload: 'إعادة التحميل',
-      errorReset: 'إعادة الضبط'
+      errorReset: 'إعادة الضبط',
+      errorResetConfirm: 'اضغط مجددًا لتأكيد إعادة الضبط'
     },
     hi: {
       pageTitle: 'EarWordle धुन पहचानो',
       playDaily: 'सुनें',
       playPractice: 'सुनें',
       playing: 'चल रहा है…',
+      stopPlaying: 'रोकें',
       melodySub: 'C मेजर · 5 सुर · अनगिनत बार सुनें',
       refC: 'संदर्भ',
       refCTitle: 'C4 संदर्भ सुर बजाएँ',
-      openResult: 'शेयर',
+      openResult: 'परिणाम',
+      backDailyShort: 'आज का',
+      backToDaily: n => `आज की पहेली #${n} पर लौटें`,
+      backToDailyToast: n => `आज की पहेली #${n} पर लौट आए`,
       del: 'मिटाएँ',
       preview: 'सुनकर देखें',
       submit: 'भेजें',
@@ -923,17 +1011,22 @@
       linkCopied: 'लिंक कॉपी हो गया!',
       errorTitle: 'कुछ गड़बड़ हो गई। रीलोड करें या सेटिंग्स रीसेट करें।',
       errorReload: 'रीलोड करें',
-      errorReset: 'सेटिंग्स रीसेट'
+      errorReset: 'सेटिंग्स रीसेट',
+      errorResetConfirm: 'पुष्टि के लिए फिर दबाएँ'
     },
     bn: {
       pageTitle: 'EarWordle সুর চেনা',
       playDaily: 'শুনুন',
       playPractice: 'শুনুন',
       playing: 'চলছে…',
+      stopPlaying: 'থামুন',
       melodySub: 'C মেজর · ৫টি সুর · যতবার খুশি শুনুন',
       refC: 'রেফ',
       refCTitle: 'C4 রেফারেন্স সুর বাজান',
-      openResult: 'শেয়ার',
+      openResult: 'ফলাফল',
+      backDailyShort: 'আজকের',
+      backToDaily: n => `আজকের পাজল #${n}-এ ফিরুন`,
+      backToDailyToast: n => `আজকের পাজল #${n}-এ ফিরেছেন`,
       del: 'মুছুন',
       preview: 'প্রিভিউ',
       submit: 'জমা দিন',
@@ -977,17 +1070,22 @@
       linkCopied: 'লিঙ্ক কপি হয়েছে!',
       errorTitle: 'একটি সমস্যা হয়েছে। রিলোড করুন বা সেটিংস রিসেট করুন।',
       errorReload: 'রিলোড',
-      errorReset: 'সেটিংস রিসেট'
+      errorReset: 'সেটিংস রিসেট',
+      errorResetConfirm: 'নিশ্চিত করতে আবার চাপুন'
     },
     id: {
       pageTitle: 'EarWordle Tebak Melodi',
       playDaily: 'Dengar',
       playPractice: 'Dengar',
       playing: 'Memutar…',
+      stopPlaying: 'Berhenti',
       melodySub: 'C mayor · 5 nada · Putar tanpa batas',
       refC: 'Ref',
       refCTitle: 'Putar nada acuan C4',
-      openResult: 'Bagikan',
+      openResult: 'Hasil',
+      backDailyShort: 'Harian',
+      backToDaily: n => `Kembali ke Harian #${n}`,
+      backToDailyToast: n => `Kembali ke Harian #${n}`,
       del: 'Hapus',
       preview: 'Coba',
       submit: 'Kirim',
@@ -1031,17 +1129,22 @@
       linkCopied: 'Tautan disalin!',
       errorTitle: 'Terjadi kesalahan. Muat ulang atau atur ulang setelan lokal.',
       errorReload: 'Muat ulang',
-      errorReset: 'Atur ulang'
+      errorReset: 'Atur ulang',
+      errorResetConfirm: 'Ketuk lagi untuk konfirmasi'
     },
     vi: {
       pageTitle: 'EarWordle Đoán Giai Điệu',
       playDaily: 'Nghe',
       playPractice: 'Nghe',
       playing: 'Đang phát…',
+      stopPlaying: 'Dừng',
       melodySub: 'Đô trưởng · 5 nốt · Nghe lại thoải mái',
       refC: 'Chuẩn',
       refCTitle: 'Phát nốt chuẩn C4',
-      openResult: 'Chia sẻ',
+      openResult: 'Kết quả',
+      backDailyShort: 'Hôm nay',
+      backToDaily: n => `Quay lại câu đố #${n}`,
+      backToDailyToast: n => `Đã quay lại câu đố #${n}`,
       del: 'Xóa',
       preview: 'Nghe thử',
       submit: 'Gửi',
@@ -1085,17 +1188,22 @@
       linkCopied: 'Đã sao chép liên kết!',
       errorTitle: 'Đã xảy ra lỗi. Tải lại hoặc đặt lại cài đặt cục bộ.',
       errorReload: 'Tải lại',
-      errorReset: 'Đặt lại'
+      errorReset: 'Đặt lại',
+      errorResetConfirm: 'Chạm lại để xác nhận'
     },
     th: {
       pageTitle: 'EarWordle ทายทำนอง',
       playDaily: 'ฟัง',
       playPractice: 'ฟัง',
       playing: 'กำลังเล่น…',
+      stopPlaying: 'หยุด',
       melodySub: 'C เมเจอร์ · 5 โน้ต · ฟังซ้ำได้ไม่จำกัด',
       refC: 'อ้างอิง',
       refCTitle: 'เล่นโน้ตอ้างอิง C4',
-      openResult: 'แชร์',
+      openResult: 'สรุปผล',
+      backDailyShort: 'รายวัน',
+      backToDaily: n => `กลับไปโจทย์วันนี้ #${n}`,
+      backToDailyToast: n => `กลับสู่โจทย์วันนี้ #${n} แล้ว`,
       del: 'ลบ',
       preview: 'ลองฟัง',
       submit: 'ส่ง',
@@ -1139,7 +1247,8 @@
       linkCopied: 'คัดลอกลิงก์แล้ว!',
       errorTitle: 'เกิดข้อผิดพลาด ลองโหลดใหม่หรือรีเซ็ตการตั้งค่า',
       errorReload: 'โหลดใหม่',
-      errorReset: 'รีเซ็ตการตั้งค่า'
+      errorReset: 'รีเซ็ตการตั้งค่า',
+      errorResetConfirm: 'แตะอีกครั้งเพื่อยืนยัน'
     }
   };
 
@@ -1407,6 +1516,8 @@
     melodySub: document.getElementById('melodySub'),
     openResultBtn: document.getElementById('openResultBtn'),
     openResultText: document.getElementById('openResultText'),
+    backDailyStripBtn: document.getElementById('backDailyStripBtn'),
+    backDailyStripText: document.getElementById('backDailyStripText'),
     refCBtn: document.getElementById('refCBtn'),
     refCLabel: document.getElementById('refCLabel'),
     muteTip: document.getElementById('muteTip'),
@@ -1445,6 +1556,8 @@
     nativeShareText: document.getElementById('nativeShareText'),
     randomPracticeBtn: document.getElementById('randomPracticeBtn'),
     randomPracticeText: document.getElementById('randomPracticeText'),
+    backToDailyBtn: document.getElementById('backToDailyBtn'),
+    backToDailyText: document.getElementById('backToDailyText'),
     helpDialog: document.getElementById('helpDialog'),
     closeHelpBtn: document.getElementById('close'),
     ruleIntro: document.getElementById('ruleIntro'),
@@ -1460,11 +1573,27 @@
   };
 
   let toastTimer = null;
+  let toastHideTimer = null;
   function showToast(msg, duration = 1800) {
     el.toast.textContent = msg;
-    el.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.toast.classList.remove('show'), duration);
+    clearTimeout(toastHideTimer);
+    try {
+      if (typeof el.toast.showPopover === 'function' && !el.toast.matches(':popover-open')) {
+        el.toast.showPopover();
+      }
+    } catch { /* fallback to regular fixed positioning */ }
+    el.toast.classList.add('show');
+    toastTimer = setTimeout(() => {
+      el.toast.classList.remove('show');
+      toastHideTimer = setTimeout(() => {
+        try {
+          if (typeof el.toast.hidePopover === 'function' && el.toast.matches(':popover-open')) {
+            el.toast.hidePopover();
+          }
+        } catch { /* ignore */ }
+      }, 220);
+    }, duration);
   }
 
   synth.onError = () => {
@@ -1551,7 +1680,7 @@
     if (!isPlayingTarget) {
       el.playBtnText.textContent = mode === 'daily' ? gt.playDaily : gt.playPractice;
     } else {
-      el.playBtnText.textContent = gt.playing;
+      el.playBtnText.textContent = gt.stopPlaying;
     }
 
     el.melodySub.textContent = gt.melodySub;
@@ -1560,6 +1689,13 @@
     if (el.muteTipText) el.muteTipText.textContent = gt.muteTip;
     if (el.muteTipClose) el.muteTipClose.setAttribute('aria-label', gt.muteTipClose);
     el.openResultText.textContent = gt.openResult;
+    el.openResultBtn.setAttribute('aria-label', gt.openResult);
+    if (el.backDailyStripText) el.backDailyStripText.textContent = gt.backDailyShort;
+    if (el.backDailyStripBtn) {
+      const backLabel = gt.backToDaily(daily.puzzleNum);
+      el.backDailyStripBtn.setAttribute('aria-label', backLabel);
+      el.backDailyStripBtn.title = backLabel;
+    }
     el.deleteText.textContent = gt.del;
     el.previewText.textContent = gt.preview;
     el.submitText.textContent = gt.submit;
@@ -1568,9 +1704,15 @@
     if (mode === 'daily') {
       el.puzzleBadge.textContent = `#${daily.puzzleNum}`;
       el.puzzleBadge.classList.remove('practice');
+      el.puzzleBadge.removeAttribute('title');
+      el.puzzleBadge.removeAttribute('role');
+      el.puzzleBadge.removeAttribute('tabindex');
     } else {
       el.puzzleBadge.textContent = `${gt.practiceBadge} #${practiceCounter}`;
       el.puzzleBadge.classList.add('practice');
+      el.puzzleBadge.title = gt.backToDaily(daily.puzzleNum);
+      el.puzzleBadge.setAttribute('role', 'button');
+      el.puzzleBadge.setAttribute('tabindex', '0');
     }
 
     el.statPlayedLabel.textContent = gt.statPlayed;
@@ -1581,6 +1723,7 @@
     el.copyShareText.textContent = gt.copyShare;
     el.nativeShareText.textContent = gt.nativeShare;
     el.randomPracticeText.textContent = gt.randomPractice;
+    if (el.backToDailyText) el.backToDailyText.textContent = gt.backToDaily(daily.puzzleNum);
 
     setRichText(el.ruleIntro, gt.ruleIntro);
     setRichText(el.ruleStep1, gt.rule1);
@@ -1827,9 +1970,12 @@
   function updateActionButtons() {
     const disabled = gameStatus !== 'playing' || isAnimating;
     el.deleteBtn.disabled = disabled || currentGuess.length === 0;
-    el.previewBtn.disabled = isAnimating || (gameStatus === 'playing' && currentGuess.length === 0);
+    el.previewBtn.disabled = disabled || currentGuess.length === 0;
     el.submitBtn.disabled = disabled || currentGuess.length < MELODY_LEN;
     el.openResultBtn.hidden = gameStatus === 'playing';
+    if (el.backDailyStripBtn) {
+      el.backDailyStripBtn.hidden = mode !== 'practice' || gameStatus !== 'playing';
+    }
   }
 
   /* ========================
@@ -1842,7 +1988,10 @@
     el.playIcon.textContent = '▶';
     const gt = getGameText(currentLang);
     el.playBtnText.textContent = mode === 'daily' ? gt.playDaily : gt.playPractice;
-    el.melodyDots.forEach(d => d.classList.remove('active'));
+    el.melodyDots.forEach(d => {
+      d.classList.remove('active');
+      d.style.removeProperty('--dot-y');
+    });
     el.board.querySelectorAll('.tile.playing-note').forEach(t => t.classList.remove('playing-note'));
     el.answerStrip.querySelectorAll('.answer-pill.playing-note').forEach(p => p.classList.remove('playing-note'));
   }
@@ -1854,20 +2003,33 @@
 
   function playTargetMelody() {
     if (isAnimating) return;
+    if (isPlayingTarget) {
+      stopPlayback();
+      return;
+    }
     stopPlayback();
     const gt = getGameText(currentLang);
     isPlayingTarget = true;
     el.playTargetBtn.classList.add('playing');
     el.vinylIcon.classList.add('spinning');
-    el.playIcon.textContent = '♫';
-    el.playBtnText.textContent = gt.playing;
+    el.playIcon.textContent = '■';
+    el.playBtnText.textContent = gt.stopPlaying;
 
     synth.playSequence(
       targetMelody,
-      380,
-      idx => {
-        el.melodyDots.forEach(d => d.classList.remove('active'));
-        if (el.melodyDots[idx]) el.melodyDots[idx].classList.add('active');
+      NOTE_STEP_MS,
+      (idx, noteId) => {
+        el.melodyDots.forEach(d => {
+          d.classList.remove('active');
+          d.style.removeProperty('--dot-y');
+        });
+        const dot = el.melodyDots[idx];
+        if (dot) {
+          const deg = Object.hasOwn(NOTE_DEGREE, noteId) ? NOTE_DEGREE[noteId] : 3.5;
+          const offsetY = Math.round((3.5 - deg) * 1.4);
+          dot.style.setProperty('--dot-y', `${offsetY}px`);
+          dot.classList.add('active');
+        }
       },
       () => clearPlaybackVisuals()
     );
@@ -1880,7 +2042,7 @@
     el.vinylIcon.classList.add('spinning');
     synth.playSequence(
       notes,
-      320,
+      NOTE_STEP_MS,
       colIdx => {
         el.board.querySelectorAll('.tile.playing-note').forEach(t => t.classList.remove('playing-note'));
         const tile = getTile(rowIdx, colIdx);
@@ -1891,7 +2053,7 @@
   }
 
   function previewCurrentInput() {
-    if (isAnimating) return;
+    if (isAnimating || gameStatus !== 'playing') return;
     if (currentGuess.length === 0) {
       showToast(getGameText(currentLang).noNotesPreview);
       return;
@@ -1901,7 +2063,7 @@
     el.vinylIcon.classList.add('spinning');
     synth.playSequence(
       currentGuess,
-      310,
+      NOTE_STEP_MS,
       colIdx => {
         el.board.querySelectorAll('.tile.playing-note').forEach(t => t.classList.remove('playing-note'));
         const tile = getTile(rowIdx, colIdx);
@@ -1917,7 +2079,7 @@
     const pills = Array.from(el.answerStrip.querySelectorAll('.answer-pill'));
     synth.playSequence(
       targetMelody,
-      360,
+      NOTE_STEP_MS,
       idx => {
         pills.forEach(p => p.classList.remove('playing-note'));
         if (pills[idx]) pills[idx].classList.add('playing-note');
@@ -1999,7 +2161,7 @@
           }, 210);
           flipTimers.push(t2);
         }
-      }, colIdx * 250);
+      }, colIdx * FLIP_STEP_MS);
       flipTimers.push(t1);
     });
 
@@ -2027,7 +2189,7 @@
       if (gameStatus !== 'playing') {
         setTimeout(() => openResultModal(), 420);
       }
-    }, MELODY_LEN * 250 + 360);
+    }, MELODY_LEN * FLIP_STEP_MS + 360);
     flipTimers.push(tEnd);
   }
 
@@ -2080,6 +2242,10 @@
 
     el.emojiPreview.textContent = buildShareText();
     el.nativeShareBtn.hidden = typeof navigator.share !== 'function';
+    if (el.backToDailyBtn) {
+      el.backToDailyBtn.hidden = mode !== 'practice';
+      if (el.backToDailyText) el.backToDailyText.textContent = gt.backToDaily(daily.puzzleNum);
+    }
   }
 
   function openResultModal() {
@@ -2151,6 +2317,31 @@
     copyText(copyPayload, okMsg);
   }
 
+  // Generate an original 5-note C major practice motif outside the 60-day daily pool
+  // so unlimited practice never spoils upcoming daily puzzles.
+  function generatePracticeMelody(excludeKey) {
+    const tonicStarts = [0, 2, 4, 7]; // C4, E4, G4, C5
+    for (let attempt = 0; attempt < 120; attempt++) {
+      const idxs = [tonicStarts[Math.floor(Math.random() * tonicStarts.length)]];
+      for (let i = 1; i < MELODY_LEN; i++) {
+        const prev = idxs[i - 1];
+        const choices = [];
+        for (let d = 0; d < NOTES.length; d++) {
+          const leap = Math.abs(d - prev);
+          if (leap >= 1 && leap <= 4) choices.push(d);
+        }
+        idxs.push(choices[Math.floor(Math.random() * choices.length)]);
+      }
+      if (new Set(idxs).size < 3) continue;
+      const melody = idxs.map(i => NOTES[i].id);
+      const key = melody.join('-');
+      if (key !== excludeKey && !DAILY_MELODY_SET.has(key)) {
+        return melody;
+      }
+    }
+    return ['C4', 'D4', 'F4', 'E4', 'G4'];
+  }
+
   function startRandomPractice() {
     if (el.resultDialog.open) el.resultDialog.close();
     stopPlayback();
@@ -2160,13 +2351,7 @@
     mode = 'practice';
     practiceCounter += 1;
 
-    const currentKey = targetMelody.join('-');
-    let next = MELODY_POOL[Math.floor(Math.random() * MELODY_POOL.length)];
-    for (let guard = 0; guard < 12 && next.join('-') === currentKey; guard++) {
-      next = MELODY_POOL[Math.floor(Math.random() * MELODY_POOL.length)];
-    }
-
-    targetMelody = [...next];
+    targetMelody = generatePracticeMelody(targetMelody.join('-'));
     guesses = [];
     evaluations = [];
     currentGuess = [];
@@ -2178,10 +2363,30 @@
     setTimeout(() => playTargetMelody(), 260);
   }
 
+  function returnToDaily() {
+    if (mode === 'daily') return;
+    if (el.resultDialog.open) el.resultDialog.close();
+    stopPlayback();
+    while (flipTimers.length) clearTimeout(flipTimers.pop());
+    isAnimating = false;
+
+    mode = 'daily';
+    targetMelody = [...daily.melody];
+    guesses = [];
+    evaluations = [];
+    currentGuess = [];
+    gameStatus = 'playing';
+    loadDailyState();
+
+    applyLanguage(currentLang);
+    renderBoard();
+    showToast(getGameText(currentLang).backToDailyToast(daily.puzzleNum));
+  }
+
   /* ========================
      13. Event Wiring
      ======================== */
-  el.version.textContent = typeof RELEASE === 'string' ? RELEASE : 'v003';
+  el.version.textContent = typeof RELEASE === 'string' ? RELEASE : 'v005';
 
   if (el.muteTipClose) {
     el.muteTipClose.addEventListener('click', () => {
@@ -2214,6 +2419,18 @@
 
   el.playTargetBtn.addEventListener('click', playTargetMelody);
   el.openResultBtn.addEventListener('click', openResultModal);
+  if (el.backDailyStripBtn) {
+    el.backDailyStripBtn.addEventListener('click', returnToDaily);
+  }
+  el.puzzleBadge.addEventListener('click', () => {
+    if (mode === 'practice') returnToDaily();
+  });
+  el.puzzleBadge.addEventListener('keydown', e => {
+    if (mode === 'practice' && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      returnToDaily();
+    }
+  });
   el.refCBtn.addEventListener('click', () => {
     synth.playNote('C4', 0.85, 0.9);
     flashPianoKey('C4');
@@ -2226,6 +2443,9 @@
   el.copyShareBtn.addEventListener('click', copyShareResult);
   el.nativeShareBtn.addEventListener('click', shareNativeResult);
   el.randomPracticeBtn.addEventListener('click', startRandomPractice);
+  if (el.backToDailyBtn) {
+    el.backToDailyBtn.addEventListener('click', returnToDaily);
+  }
 
   // Close dialogs on backdrop click (native dialog target equals dialog itself)
   [el.resultDialog, el.helpDialog].forEach(dlg => {
