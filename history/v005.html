@@ -1,0 +1,4739 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#141418">
+  <meta name="description" content="EarWordle — a copyright-free daily 5-note melody guessing game with a built-in WebAudio electric piano. Works offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="EarWordle">
+  <meta property="og:description" content="EarWordle — a copyright-free daily 5-note melody guessing game with a built-in WebAudio electric piano. Works offline.">
+  <meta property="og:url" content="https://peterkuo.github.io/ear-wordle/">
+  <meta property="og:image" content="https://peterkuo.github.io/ear-wordle/icons/app-512.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="EarWordle">
+  <title>EarWordle</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #141418;
+  --surface: #1c1c22;
+  --surface-2: #22222a;
+  --ink: #f5f5f7;
+  --accent: #f5c451;
+  --line: rgba(255, 255, 255, 0.12);
+  --radius: 12px;
+  --tap-min: 44px;
+
+  --bg-elevated: var(--surface);
+  --bg-card: var(--surface-2);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --text: var(--ink);
+  --text-muted: #b0b0ba;
+  --text-dim: #93939f;
+
+  --green: #22c55e;
+  --green-dark: #16a34a;
+  --green-glow: rgba(34, 197, 94, 0.28);
+  --yellow: #eab308;
+  --yellow-dark: #ca8a04;
+  --gray: #3f3f46;
+
+  --ivory: #faf7f0;
+  --ivory-hover: #fffdf8;
+  --ivory-lip: #d4cdc0;
+  --ivory-active: #eae3d5;
+  --gold: var(--accent);
+
+  --soft: #b0b0ba;
+
+  --radius-sm: 8px;
+  --radius-md: var(--radius);
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Desktop top gap; mobile/touch expands below iPhone upper blur zone */
+  --top-gap: 14px;
+}
+
+@media (pointer: coarse), (max-width: 600px) {
+  :root { --top-gap: 40px; }
+
+  @supports (height: 1svh) {
+    :root { --top-gap: clamp(28px, 3.8svh, 48px); }
+  }
+
+  @media (max-height: 820px) {
+    :root { --top-gap: 24px; }
+  }
+
+  @media (max-height: 700px) {
+    :root { --top-gap: 18px; }
+  }
+
+  @media (max-height: 500px) {
+    :root { --top-gap: 28px; }
+  }
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 50% -8%, rgba(245, 196, 81, 0.085), transparent 46%),
+    radial-gradient(circle at 86% 94%, rgba(34, 197, 94, 0.065), transparent 42%);
+  color: var(--text);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-gap));
+  padding-right: max(12px, env(safe-area-inset-right));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-left: max(12px, env(safe-area-inset-left));
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 600px;
+  min-width: 0;
+  margin: 0 auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+button, select, #offline {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.vinyl-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.vinyl-icon.spinning {
+  animation: spinVinyl 2.2s linear infinite;
+}
+
+@keyframes spinVinyl {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.brand-title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.puzzle-badge {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(245, 196, 81, 0.14);
+  color: var(--gold);
+  border: 1px solid rgba(245, 196, 81, 0.3);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.puzzle-badge.practice {
+  background: rgba(34, 197, 94, 0.14);
+  color: #4ade80;
+  border-color: rgba(34, 197, 94, 0.32);
+  cursor: pointer;
+}
+
+.puzzle-badge.practice:hover {
+  background: rgba(34, 197, 94, 0.24);
+  border-color: rgba(34, 197, 94, 0.5);
+}
+
+.release {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 140px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.icon-btn {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+  font-size: 16px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.16s, color 0.16s, border-color 0.16s, transform 0.1s;
+}
+
+.icon-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.icon-btn:active {
+  transform: scale(0.95);
+}
+
+.share-icon-btn:hover {
+  color: var(--accent);
+  border-color: rgba(245, 196, 81, 0.36);
+  background: rgba(245, 196, 81, 0.1);
+}
+
+/* Main Game Layout */
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(10px, 1.8vh, 18px);
+}
+
+/* Player Bar */
+.player-card {
+  background: linear-gradient(145deg, rgba(34, 34, 42, 0.94), rgba(24, 24, 30, 0.97));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 26px rgba(0, 0, 0, 0.34);
+}
+
+.player-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.player-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.play-target-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 15px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: linear-gradient(135deg, #f5c451, #eab308);
+  color: #141418;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(234, 179, 8, 0.26);
+  transition: transform 0.1s, filter 0.16s, box-shadow 0.16s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.play-target-btn:hover {
+  filter: brightness(1.06);
+}
+
+.play-target-btn:active {
+  transform: scale(0.96);
+}
+
+.play-target-btn.playing {
+  background: linear-gradient(135deg, #4ade80, #22c55e);
+  box-shadow: 0 4px 16px var(--green-glow);
+}
+
+.play-glyph {
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+}
+
+.melody-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.melody-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+}
+
+.melody-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  transition: transform 0.13s, background 0.13s, box-shadow 0.13s;
+}
+
+.melody-dot.active {
+  background: var(--gold);
+  transform: translateY(var(--dot-y, 0px)) scale(1.36);
+  box-shadow: 0 0 10px rgba(245, 196, 81, 0.8);
+}
+
+.melody-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.back-daily-btn,
+.open-result-btn {
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  background: rgba(34, 197, 94, 0.14);
+  color: #4ade80;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background 0.14s, transform 0.1s;
+}
+
+.back-daily-btn {
+  border-color: rgba(245, 196, 81, 0.4);
+  background: rgba(245, 196, 81, 0.12);
+  color: var(--gold);
+}
+
+.back-daily-btn:hover {
+  background: rgba(245, 196, 81, 0.22);
+}
+
+.open-result-btn:hover {
+  background: rgba(34, 197, 94, 0.22);
+}
+
+.back-daily-btn:active,
+.open-result-btn:active {
+  transform: scale(0.96);
+}
+
+.back-daily-btn[hidden],
+.open-result-btn[hidden] {
+  display: none;
+}
+
+.ref-c-btn {
+  min-width: 46px;
+  min-height: 44px;
+  padding: 6px 9px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+}
+
+.ref-c-btn small {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.ref-c-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ref-c-btn:active {
+  transform: scale(0.95);
+}
+
+/* Subtle iOS Mute Switch Banner */
+.mute-tip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 6px 5px 10px;
+  border-radius: var(--radius-md);
+  background: rgba(245, 196, 81, 0.1);
+  border: 1px solid rgba(245, 196, 81, 0.28);
+  color: #fde68a;
+  font-size: 11.5px;
+  line-height: 1.3;
+  margin-top: -2px;
+}
+
+.mute-tip[hidden] {
+  display: none;
+}
+
+.mute-tip-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  color: var(--gold);
+}
+
+.mute-tip span {
+  flex: 1;
+  min-width: 0;
+}
+
+.mute-tip-close {
+  position: relative;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: -6px -4px -6px 0;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #fde68a;
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mute-tip-close::before {
+  content: "";
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(245, 196, 81, 0.14);
+  transition: background 0.14s;
+  z-index: -1;
+}
+
+.mute-tip-close:hover::before {
+  background: rgba(245, 196, 81, 0.28);
+}
+
+[dir="rtl"] .mute-tip {
+  padding: 5px 10px 5px 6px;
+}
+
+[dir="rtl"] .mute-tip-close {
+  margin: -6px 0 -6px -4px;
+}
+
+.rule-tip-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: 0 0 10px;
+  border-radius: 10px;
+  background: rgba(245, 196, 81, 0.08);
+  border: 1px solid rgba(245, 196, 81, 0.22);
+}
+
+.rule-tip-row .mute-tip-icon {
+  margin-top: 2px;
+}
+
+.rule-tip-row p {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+/* 6x5 Wordle Grid */
+.board-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+
+.board {
+  display: grid;
+  grid-template-rows: repeat(6, 1fr);
+  gap: 7px;
+  width: 100%;
+  max-width: 344px;
+}
+
+.board-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+  border-radius: var(--radius-md);
+}
+
+.board-row.submitted {
+  cursor: pointer;
+}
+
+.board-row.submitted .tile:last-child {
+  position: relative;
+}
+
+.board-row.submitted .tile:last-child::after {
+  content: "♫";
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-size: 9px;
+  line-height: 1;
+  opacity: 0.48;
+  pointer-events: none;
+}
+
+.board-row.submitted:hover .tile {
+  filter: brightness(1.08);
+}
+
+.board-row.submitted:hover .tile:last-child::after {
+  opacity: 0.9;
+}
+
+.board-row.shake {
+  animation: rowShake 0.42s cubic-bezier(.36, .07, .19, .97) both;
+}
+
+@keyframes rowShake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-6px); }
+  40%, 60% { transform: translateX(6px); }
+}
+
+.tile {
+  aspect-ratio: 1 / 0.92;
+  min-height: var(--tap-min);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1.5px solid rgba(255, 255, 255, 0.11);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  transition: border-color 0.14s, background 0.14s, transform 0.14s, box-shadow 0.14s;
+}
+
+.tile.active-cursor {
+  border-color: rgba(245, 196, 81, 0.65);
+  background: rgba(245, 196, 81, 0.06);
+  box-shadow: 0 0 0 1px rgba(245, 196, 81, 0.2), inset 0 0 12px rgba(245, 196, 81, 0.06);
+}
+
+.tile.filled {
+  border-color: rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.085);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.tile.pop {
+  animation: tilePop 0.16s ease-out;
+}
+
+@keyframes tilePop {
+  0% { transform: scale(0.86); }
+  55% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
+
+.tile.flip {
+  animation: tileFlip 0.44s ease forwards;
+}
+
+@keyframes tileFlip {
+  0% { transform: rotateX(0deg); }
+  49% { transform: rotateX(90deg); }
+  51% { transform: rotateX(90deg); }
+  100% { transform: rotateX(0deg); }
+}
+
+.tile.playing-note {
+  box-shadow: 0 0 0 2px #faf7f0, 0 0 14px rgba(250, 247, 240, 0.52);
+  transform: translateY(-2px);
+}
+
+.tile.correct {
+  background: var(--green);
+  border-color: var(--green);
+  color: #052e16;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.tile.present {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: #422006;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.tile.absent {
+  background: var(--gray);
+  border-color: var(--gray);
+  color: #e4e4e7;
+}
+
+.tile-note {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.tile-solfege {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.8;
+  margin-top: 1px;
+}
+
+/* Action Bar & Electric Piano Dock */
+.dock {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.action-bar {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1.35fr;
+  gap: 8px;
+}
+
+.act-btn {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 0.14s, transform 0.1s;
+  white-space: nowrap;
+}
+
+.act-btn:hover:not(:disabled) {
+  background: var(--bg-card);
+  border-color: var(--border-strong);
+}
+
+.act-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.act-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.act-btn.primary {
+  background: linear-gradient(135deg, var(--green), var(--green-dark));
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #052e16;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px var(--green-glow);
+}
+
+.act-btn.primary:disabled {
+  background: var(--bg-elevated);
+  border-color: var(--border);
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.act-btn.primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.piano-shell {
+  background: #0e0e12;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 8px 7px 10px;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.78), 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+
+.piano-keys {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+}
+
+.piano-key {
+  position: relative;
+  height: 102px;
+  border: none;
+  border-radius: 6px 6px 10px 10px;
+  background: linear-gradient(180deg, #ffffff 0%, var(--ivory) 82%, #efe9dc 100%);
+  color: #18181b;
+  box-shadow: 0 5px 0 var(--ivory-lip), 0 6px 12px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 2px 9px;
+  user-select: none;
+  transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.14s;
+}
+
+@media (hover: hover) {
+  .piano-key:hover {
+    background: linear-gradient(180deg, #ffffff 0%, var(--ivory-hover) 85%, #f5f0e5 100%);
+  }
+}
+
+.piano-key.pressed,
+.piano-key:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--ivory-lip), 0 2px 4px rgba(0, 0, 0, 0.35);
+  background: linear-gradient(180deg, #f5efe2 0%, var(--ivory-active) 100%);
+}
+
+.key-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.piano-key.status-correct {
+  background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 85%, #86efac 100%);
+  box-shadow: 0 5px 0 #16a34a, 0 6px 12px rgba(0, 0, 0, 0.4);
+}
+.piano-key.status-correct.pressed,
+.piano-key.status-correct:active { box-shadow: 0 1px 0 #16a34a; }
+.piano-key.status-correct .key-status-dot { background: var(--green-dark); }
+
+.piano-key.status-present {
+  background: linear-gradient(180deg, #fef9c3 0%, #fef08a 85%, #fde047 100%);
+  box-shadow: 0 5px 0 #ca8a04, 0 6px 12px rgba(0, 0, 0, 0.4);
+}
+.piano-key.status-present.pressed,
+.piano-key.status-present:active { box-shadow: 0 1px 0 #ca8a04; }
+.piano-key.status-present .key-status-dot { background: var(--yellow-dark); }
+
+.piano-key.status-absent {
+  background: linear-gradient(180deg, #52525b 0%, #3f3f46 88%, #27272a 100%);
+  color: #d4d4d8;
+  box-shadow: 0 5px 0 #18181b, 0 6px 10px rgba(0, 0, 0, 0.4);
+}
+.piano-key.status-absent.pressed,
+.piano-key.status-absent:active { box-shadow: 0 1px 0 #18181b; }
+.piano-key.status-absent .key-status-dot { background: #71717a; }
+
+.key-label-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.key-note {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.key-solfege {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.72;
+}
+
+.key-kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.08);
+  opacity: 0.7;
+}
+
+.piano-key.status-absent .key-kbd {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.kbd-hint-line {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+/* Toast (Top Layer popover="manual" compatible, R098) */
+.toast {
+  position: fixed;
+  inset: auto;
+  top: calc(env(safe-area-inset-top, 0px) + var(--top-gap) + 54px);
+  left: 50%;
+  margin: 0;
+  border: none;
+  transform: translateX(-50%) translateY(-8px);
+  background: #f5f5f7;
+  color: #141418;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 120;
+  max-width: calc(100vw - 24px);
+  text-align: center;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Global Error Escape Hatch Banner */
+.error-banner {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  width: min(calc(100vw - 24px), 460px);
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(28, 20, 24, 0.96);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  color: #fee2e2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.error-banner[hidden] {
+  display: none;
+}
+
+.error-banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.error-btn {
+  flex: 1;
+  min-height: var(--tap-min);
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.error-btn.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #141418;
+}
+
+/* Native Dialogs */
+.modal-dialog {
+  width: min(92vw, 420px);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  padding: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62);
+}
+
+.modal-dialog[open] {
+  animation: dialogIn 0.16s ease-out;
+}
+
+@keyframes dialogIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-dialog::backdrop {
+  background: rgba(10, 10, 14, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.modal-close {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  font-size: 20px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.modal-close:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+}
+
+.modal-sub {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.answer-strip {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.answer-pill {
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: #4ade80;
+  font-weight: 800;
+  font-size: 14px;
+  text-align: center;
+  min-width: 48px;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.answer-pill.playing-note {
+  transform: translateY(-3px) scale(1.06);
+  box-shadow: 0 0 0 2px #4ade80, 0 0 14px rgba(34, 197, 94, 0.45);
+}
+
+.answer-pill small {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.stat-box {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 4px;
+  text-align: center;
+}
+
+.stat-box strong {
+  display: block;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.stat-box span {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.emoji-preview {
+  background: #121216;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: center;
+  white-space: pre-line;
+  margin-bottom: 14px;
+  color: var(--text);
+}
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-row {
+  display: flex;
+  gap: 8px;
+}
+
+.share-row .modal-btn {
+  flex: 1;
+}
+
+.share-row .modal-btn[hidden] {
+  display: none;
+}
+
+.modal-btn {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: background 0.14s, filter 0.14s;
+}
+
+.modal-btn:hover {
+  background: #2b2b36;
+}
+
+.modal-btn.share-primary {
+  background: linear-gradient(135deg, var(--green), var(--green-dark));
+  border-color: transparent;
+  color: #052e16;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px var(--green-glow);
+}
+
+.modal-btn.share-primary:hover {
+  filter: brightness(1.06);
+}
+
+.modal-btn.replay-accent {
+  background: rgba(245, 196, 81, 0.14);
+  border-color: rgba(245, 196, 81, 0.36);
+  color: var(--gold);
+}
+
+.modal-btn.replay-accent:hover {
+  background: rgba(245, 196, 81, 0.22);
+}
+
+/* Help Dialog */
+.help-dialog {
+  width: min(94vw, 29rem);
+}
+
+.help-section p {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #d4d4dc;
+}
+
+.help-section strong {
+  color: var(--text);
+}
+
+.rules-legend {
+  margin: 4px 0 12px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rule-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #d4d4dc;
+}
+
+.mini-tile {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.mini-tile.correct { background: var(--green); color: #052e16; }
+.mini-tile.present { background: var(--yellow); color: #422006; }
+.mini-tile.absent  { background: var(--gray); color: #e4e4e7; }
+
+.help-start-btn {
+  margin-top: 4px;
+}
+
+.help-divider {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 16px 0;
+}
+
+/* webapp-kit install, offline, history & footer */
+.help-dialog h3 {
+  margin: 14px 0 4px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.help-dialog > p {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+#update[hidden] { display: none; }
+#update {
+  width: 100%;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 13px;
+  color: var(--gold);
+}
+
+#offline {
+  display: block;
+  margin-top: 12px;
+  padding: 10px 12px;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text);
+  text-decoration: none;
+  text-align: center;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#offline small {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+#versions {
+  margin-block: 14px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  color: var(--gold);
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p {
+  margin: 6px 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.current-version { font-weight: 600; font-size: 13px; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 12px; color: var(--soft); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+footer p {
+  margin: 8px 0;
+  line-height: 1.5;
+}
+footer a {
+  color: var(--gold);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+footer a:hover {
+  text-decoration: underline;
+}
+.more-apps {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+/* Mobile Tuning (390x844 baseline) */
+@media (max-width: 480px) {
+  body {
+    padding-right: max(8px, env(safe-area-inset-right));
+    padding-left: max(8px, env(safe-area-inset-left));
+  }
+  .brand-title { font-size: 14.5px; }
+  .vinyl-icon { width: 24px; height: 24px; }
+  .brand { gap: 6px; }
+  .puzzle-badge { font-size: 10px; padding: 2px 6px; }
+  .release { font-size: 10px; }
+  .topbar-right { gap: 4px; }
+  #language { min-width: 6.2rem; max-width: 112px; font-size: 12px; padding: 0 5px; }
+  .icon-btn { width: var(--tap-min); height: var(--tap-min); min-width: var(--tap-min); }
+  .player-card { padding: 9px 10px; }
+  .play-target-btn { padding: 8px 12px; font-size: 13px; }
+  .melody-sub { font-size: 10.5px; }
+  .mute-tip { font-size: 11px; padding: 3px 4px 3px 9px; gap: 5px; }
+  [dir="rtl"] .mute-tip { padding: 3px 9px 3px 4px; }
+  .mute-tip-close { width: var(--tap-min); height: var(--tap-min); font-size: 15px; }
+  .board { max-width: 318px; gap: 6px; }
+  .board-row { gap: 6px; }
+  .tile { min-height: var(--tap-min); }
+  .tile-note { font-size: 14.5px; }
+  .piano-shell { padding: 6px 4px 8px; }
+  .piano-keys { gap: 3px; }
+  .piano-key { height: 96px; padding: 7px 1px 8px; }
+  .key-note { font-size: 12px; }
+  .key-solfege { font-size: 9.5px; }
+  .key-kbd, .kbd-hint-line { display: none; }
+  .act-btn { font-size: 12px; padding: 8px 6px; }
+}
+
+@media (max-width: 360px) {
+  .brand-title { font-size: 13.5px; }
+  #language { min-width: 5.2rem; max-width: 94px; }
+  .key-note { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="vinyl-icon" id="vinylIcon" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle cx="18" cy="18" r="17" fill="#18181D" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
+          <circle cx="18" cy="18" r="13" stroke="rgba(255,255,255,0.09)" stroke-width="1"/>
+          <circle cx="18" cy="18" r="9.5" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+          <circle cx="18" cy="18" r="6" fill="#F5C451"/>
+          <circle cx="18" cy="18" r="2" fill="#141418"/>
+          <path d="M18 4 A14 14 0 0 1 30 11" stroke="rgba(245,196,81,0.58)" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-copy">
+          <div class="brand-row">
+            <strong class="brand-title" dir="ltr">EarWordle</strong>
+            <span class="puzzle-badge" id="puzzleBadge" dir="ltr">#001</span>
+          </div>
+          <small class="release" dir="ltr"><span id="version">v005</span> by TaiOne</small>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <select id="language" aria-label="Language"></select>
+        <button id="shareAppBtn" type="button" class="icon-btn share-icon-btn" aria-label="Share EarWordle" title="Share EarWordle">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"/>
+            <path d="M7 8l5-5 5 5"/>
+            <path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>
+          </svg>
+        </button>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Target Melody Player Strip -->
+      <section class="player-card" aria-label="Target melody player">
+        <div class="player-left">
+          <button class="play-target-btn" id="playTargetBtn" type="button">
+            <span class="play-glyph" id="playIcon" aria-hidden="true">▶</span>
+            <span id="playBtnText">Listen</span>
+          </button>
+          <div class="melody-meta">
+            <div class="melody-dots" id="melodyDots" aria-hidden="true">
+              <span class="melody-dot"></span>
+              <span class="melody-dot"></span>
+              <span class="melody-dot"></span>
+              <span class="melody-dot"></span>
+              <span class="melody-dot"></span>
+            </div>
+            <div class="melody-sub" id="melodySub">C major · 5 notes · Unlimited replays</div>
+          </div>
+        </div>
+        <div class="player-right">
+          <button class="back-daily-btn" id="backDailyStripBtn" type="button" hidden aria-label="Back to Daily">
+            <span aria-hidden="true">↩</span>
+            <span id="backDailyStripText">Daily</span>
+          </button>
+          <button class="open-result-btn" id="openResultBtn" type="button" hidden aria-label="Results">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+              <rect x="2" y="8" width="3" height="6" rx="1"/>
+              <rect x="6.5" y="4" width="3" height="10" rx="1"/>
+              <rect x="11" y="6" width="3" height="8" rx="1"/>
+            </svg>
+            <span id="openResultText">Results</span>
+          </button>
+          <button class="ref-c-btn" id="refCBtn" type="button" title="Play C4 reference pitch">
+            <span dir="ltr">C4</span>
+            <small id="refCLabel">Ref</small>
+          </button>
+        </div>
+      </section>
+
+      <!-- Subtle iOS/iPadOS Mute Switch Reminder (shown only on iOS unless dismissed) -->
+      <aside class="mute-tip" id="muteTip" hidden role="note">
+        <svg class="mute-tip-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M9 5.5a3.5 3.5 0 0 1 6.7-.9M18 11c0 3.2 1 4.8 1.8 5.8H7.5M6 9.5c0-.6.1-1.2.3-1.7M10 19.5a2.2 2.2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span id="muteTipText">iPhone / iPad: if silent, flip the side Silent switch off and turn up volume.</span>
+        <button class="mute-tip-close" id="muteTipClose" type="button" aria-label="Dismiss mute tip">×</button>
+      </aside>
+
+      <!-- 6x5 Wordle Grid -->
+      <section class="board-wrap" aria-label="Melody guess grid">
+        <div class="board" id="board"></div>
+      </section>
+
+      <!-- Action Bar & 8-Key Ivory Electric Piano -->
+      <section class="dock" aria-label="Electric piano input">
+        <div class="action-bar">
+          <button class="act-btn" id="deleteBtn" type="button"><span aria-hidden="true">⌫</span> <span id="deleteText">Delete</span></button>
+          <button class="act-btn" id="previewBtn" type="button"><span aria-hidden="true">♪</span> <span id="previewText">Preview</span></button>
+          <button class="act-btn primary" id="submitBtn" type="button"><span aria-hidden="true">↵</span> <span id="submitText">Submit</span></button>
+        </div>
+
+        <div class="piano-shell">
+          <div class="piano-keys" id="pianoKeys" dir="ltr"></div>
+        </div>
+        <div class="kbd-hint-line" id="kbdHint">Keys: A–K for C4–C5 · Space Listen · Backspace Delete · Enter Submit</div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" popover="manual"></div>
+
+  <aside class="error-banner" id="errorBanner" hidden role="alert">
+    <span id="errorBannerText">Something went wrong. Reload or reset local settings.</span>
+    <div class="error-banner-actions">
+      <button id="errorReloadBtn" type="button" class="error-btn primary">Reload</button>
+      <button id="errorResetBtn" type="button" class="error-btn">Reset settings</button>
+    </div>
+  </aside>
+
+  <!-- Result & Share Dialog -->
+  <dialog id="resultDialog" class="modal-dialog" aria-labelledby="resultTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="resultTitle" class="modal-title">Pitch Perfect!</h2>
+      <button id="closeResultModal" class="modal-close" aria-label="Close">×</button>
+    </form>
+    <p class="modal-sub" id="resultSub"></p>
+
+    <div class="answer-strip" id="answerStrip" dir="ltr"></div>
+
+    <div class="stats-row" id="statsRow" aria-label="Daily statistics">
+      <div class="stat-box"><strong id="statPlayed">0</strong><span id="statPlayedLabel">Played</span></div>
+      <div class="stat-box"><strong id="statWinRate">0%</strong><span id="statWinRateLabel">Win %</span></div>
+      <div class="stat-box"><strong id="statStreak">0</strong><span id="statStreakLabel">Streak</span></div>
+      <div class="stat-box"><strong id="statMaxStreak">0</strong><span id="statMaxStreakLabel">Best</span></div>
+    </div>
+
+    <div class="emoji-preview" id="emojiPreview" dir="ltr"></div>
+
+    <div class="modal-actions">
+      <button class="modal-btn replay-accent" id="replaySolvedBtn" type="button"><span aria-hidden="true">♫</span> <span id="replaySolvedText">Replay melody</span></button>
+      <div class="share-row">
+        <button class="modal-btn share-primary" id="copyShareBtn" type="button"><span aria-hidden="true">⧉</span> <span id="copyShareText">Copy result</span></button>
+        <button class="modal-btn" id="nativeShareBtn" type="button" hidden><span aria-hidden="true">↗</span> <span id="nativeShareText">Share</span></button>
+      </div>
+      <button class="modal-btn" id="randomPracticeBtn" type="button"><span aria-hidden="true">↻</span> <span id="randomPracticeText">Random practice</span></button>
+      <button class="modal-btn" id="backToDailyBtn" type="button" hidden><span aria-hidden="true">↩</span> <span id="backToDailyText">Back to Daily</span></button>
+    </div>
+  </dialog>
+
+  <!-- Help & App Info Dialog (webapp-kit compliant) -->
+  <dialog id="helpDialog" class="modal-dialog help-dialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="modal-close" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-section">
+      <p id="ruleIntro"><strong>Goal.</strong> Listen to the 5-note C major melody (white keys C4–C5) and guess it in 6 tries.</p>
+      <p id="ruleStep1"><strong>1. Listen first.</strong> Tap <strong>Listen</strong> as many times as you like. Use <strong>C4</strong> as your reference pitch if needed.</p>
+      <p id="ruleStep2"><strong>2. Play &amp; submit.</strong> Tap the 8 electric piano keys (or use keys <strong>A–K</strong>), then press <strong>Submit</strong>:</p>
+      <ul class="rules-legend">
+        <li class="rule-badge-row">
+          <span class="mini-tile correct" dir="ltr">C4</span>
+          <span id="ruleGreen"><strong>Green</strong>: right pitch in the exact spot.</span>
+        </li>
+        <li class="rule-badge-row">
+          <span class="mini-tile present" dir="ltr">G4</span>
+          <span id="ruleYellow"><strong>Yellow</strong>: pitch is in the melody, wrong spot.</span>
+        </li>
+        <li class="rule-badge-row">
+          <span class="mini-tile absent" dir="ltr">B4</span>
+          <span id="ruleGray"><strong>Gray</strong>: pitch is not in the melody.</span>
+        </li>
+      </ul>
+      <div class="rule-tip-row">
+        <svg class="mute-tip-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M9 5.5a3.5 3.5 0 0 1 6.7-.9M18 11c0 3.2 1 4.8 1.8 5.8H7.5M6 9.5c0-.6.1-1.2.3-1.7M10 19.5a2.2 2.2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <p id="ruleTip"><strong>Tip.</strong> Tap any submitted row to replay that guess. Check that your device is not muted and volume is turned up.</p>
+      </div>
+      <p id="ruleAudioNote"><strong>Audio privacy.</strong> All piano sounds are synthesized offline in your browser with zero external audio files and zero silent keep-alive audio.</p>
+    </div>
+
+    <button class="modal-btn share-primary help-start-btn" id="startPlayBtn" type="button">Start listening</button>
+
+    <hr class="help-divider">
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <a class="more-apps" id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">View other apps by TaiOne ↗</a>
+      <p data-text="author"></p>
+      <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ear-wordle&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+      <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v005';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "moreApps": "View other apps by TaiOne ↗"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "moreApps": "查看 TaiOne 的其他应用 ↗"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "moreApps": "TaiOne の他のアプリを見る ↗"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗"
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "moreApps": "Ver otras apps de TaiOne ↗"
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "moreApps": "Ver outros apps de TaiOne ↗"
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "moreApps": "Voir les autres applis de TaiOne ↗"
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "moreApps": "Weitere Apps von TaiOne ansehen ↗"
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "moreApps": "Vedi altre app di TaiOne ↗"
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "moreApps": "Другие приложения TaiOne ↗"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "moreApps": "TaiOne’ın diğer uygulamaları ↗"
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "moreApps": "عرض تطبيقات TaiOne الأخرى ↗"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "moreApps": "TaiOne के अन्य ऐप देखें ↗"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "moreApps": "TaiOne-এর অন্যান্য অ্যাপ দেখুন ↗"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "moreApps": "Lihat aplikasi TaiOne lainnya ↗"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "moreApps": "Xem các ứng dụng khác của TaiOne ↗"
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "moreApps": "ดูแอปอื่น ๆ ของ TaiOne ↗"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+;(() => { const _fb = {"en":"Report issue / suggestion / wish","zh-TW":"回報問題／建議／敲碗","zh-CN":"反馈问题／建议／许愿","ja":"不具合報告・ご提案・リクエスト","ko":"문제 신고 / 제안 / 새 앱 요청","es":"Reportar problema / sugerencia / idea","pt":"Relatar problema / sugestão / ideia","fr":"Signaler un bug / suggestion / idée","de":"Problem melden / Vorschlag / Wunsch","it":"Segnala problema / suggerimento / idea","ru":"Сообщить о проблеме / идея / пожелание","tr":"Sorun bildir / öneri / yeni uygulama isteği","ar":"الإبلاغ عن مشكلة / اقتراح / أمنية","hi":"समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध","bn":"সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ","id":"Laporkan masalah / saran / ide aplikasi","vi":"Báo lỗi / góp ý / đề xuất ứng dụng","th":"แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"}; for (const [k, v] of Object.entries(messages)) { if (v && typeof v === 'object' && !v.feedback) v.feedback = _fb[k] || _fb.en || 'Report issue / suggestion / wish'; } })();
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+(() => {
+  /* ========================
+     1. Musical Scale & Pool
+     ======================== */
+  const NOTES = [
+    { id: 'C4', label: 'C4', solfege: 'Do',  freq: 261.63, key: 'A' },
+    { id: 'D4', label: 'D4', solfege: 'Re',  freq: 293.66, key: 'S' },
+    { id: 'E4', label: 'E4', solfege: 'Mi',  freq: 329.63, key: 'D' },
+    { id: 'F4', label: 'F4', solfege: 'Fa',  freq: 349.23, key: 'F' },
+    { id: 'G4', label: 'G4', solfege: 'Sol', freq: 392.00, key: 'G' },
+    { id: 'A4', label: 'A4', solfege: 'La',  freq: 440.00, key: 'H' },
+    { id: 'B4', label: 'B4', solfege: 'Si',  freq: 493.88, key: 'J' },
+    { id: 'C5', label: 'C5', solfege: "Do'", freq: 523.25, key: 'K' }
+  ];
+
+  const NOTE_MAP = Object.fromEntries(NOTES.map(n => [n.id, n]));
+  const NOTE_DEGREE = Object.fromEntries(NOTES.map((n, idx) => [n.id, idx]));
+  const KEY_TO_NOTE = Object.fromEntries(NOTES.map(n => [n.key.toLowerCase(), n.id]));
+
+  // 60 original, copyright-free 5-note C major tonal motifs (white keys C4-C5).
+  const MELODY_POOL = [
+    ['C4', 'E4', 'G4', 'A4', 'G4'],
+    ['C4', 'D4', 'E4', 'G4', 'E4'],
+    ['G4', 'E4', 'F4', 'D4', 'C4'],
+    ['C4', 'E4', 'F4', 'G4', 'C5'],
+    ['E4', 'G4', 'A4', 'G4', 'E4'],
+    ['G4', 'A4', 'G4', 'E4', 'C4'],
+    ['C4', 'G4', 'F4', 'E4', 'D4'],
+    ['E4', 'F4', 'G4', 'C5', 'G4'],
+    ['A4', 'G4', 'E4', 'D4', 'C4'],
+    ['C4', 'D4', 'E4', 'F4', 'G4'],
+    ['G4', 'C5', 'B4', 'A4', 'G4'],
+    ['E4', 'D4', 'C4', 'E4', 'G4'],
+    ['F4', 'E4', 'D4', 'E4', 'C4'],
+    ['C4', 'E4', 'G4', 'C5', 'G4'],
+    ['G4', 'F4', 'E4', 'G4', 'C5'],
+    ['D4', 'E4', 'G4', 'A4', 'G4'],
+    ['C5', 'A4', 'G4', 'E4', 'G4'],
+    ['C4', 'F4', 'E4', 'D4', 'C4'],
+    ['E4', 'G4', 'C5', 'B4', 'C5'],
+    ['G4', 'E4', 'C4', 'D4', 'E4'],
+    ['A4', 'B4', 'C5', 'G4', 'E4'],
+    ['C4', 'E4', 'D4', 'F4', 'E4'],
+    ['G4', 'A4', 'C5', 'A4', 'G4'],
+    ['E4', 'C4', 'D4', 'E4', 'G4'],
+    ['F4', 'G4', 'A4', 'G4', 'E4'],
+    ['C5', 'B4', 'A4', 'G4', 'E4'],
+    ['D4', 'F4', 'E4', 'C4', 'G4'],
+    ['C4', 'G4', 'E4', 'F4', 'G4'],
+    ['E4', 'A4', 'G4', 'F4', 'E4'],
+    ['G4', 'E4', 'G4', 'A4', 'C5'],
+    ['C4', 'D4', 'G4', 'E4', 'C4'],
+    ['F4', 'A4', 'G4', 'E4', 'D4'],
+    ['A4', 'G4', 'F4', 'E4', 'G4'],
+    ['C5', 'G4', 'A4', 'G4', 'E4'],
+    ['E4', 'F4', 'G4', 'A4', 'G4'],
+    ['G4', 'D4', 'E4', 'F4', 'G4'],
+    ['C4', 'E4', 'D4', 'C4', 'G4'],
+    ['D4', 'G4', 'F4', 'E4', 'C4'],
+    ['E4', 'G4', 'F4', 'D4', 'E4'],
+    ['F4', 'G4', 'C5', 'A4', 'G4'],
+    ['G4', 'B4', 'C5', 'A4', 'G4'],
+    ['A4', 'F4', 'G4', 'E4', 'D4'],
+    ['B4', 'C5', 'G4', 'E4', 'F4'],
+    ['C5', 'G4', 'E4', 'F4', 'G4'],
+    ['C4', 'F4', 'A4', 'G4', 'F4'],
+    ['D4', 'E4', 'F4', 'A4', 'G4'],
+    ['E4', 'C4', 'G4', 'E4', 'C4'],
+    ['F4', 'D4', 'E4', 'G4', 'C5'],
+    ['G4', 'F4', 'D4', 'F4', 'E4'],
+    ['A4', 'C5', 'B4', 'G4', 'E4'],
+    ['C5', 'B4', 'G4', 'A4', 'C5'],
+    ['D4', 'F4', 'A4', 'G4', 'E4'],
+    ['E4', 'D4', 'F4', 'E4', 'C4'],
+    ['F4', 'A4', 'C5', 'B4', 'G4'],
+    ['G4', 'E4', 'D4', 'F4', 'G4'],
+    ['A4', 'G4', 'E4', 'G4', 'C5'],
+    ['B4', 'G4', 'A4', 'F4', 'E4'],
+    ['C4', 'G4', 'A4', 'F4', 'G4'],
+    ['D4', 'A4', 'G4', 'F4', 'E4'],
+    ['G4', 'C5', 'G4', 'E4', 'D4']
+  ];
+
+  // Day 1 is locked to #001 (C4-D4-E4-G4-E4). Days 2-60 step smoothly across 5
+  // difficulty tiers (max leap <= 4 scale degrees, minimal adjacent similarity).
+  const DAILY_ORDER = [1,34,40,9,11,22,23,54,4,19,50,24,38,25,48,16,52,29,5,0,32,17,2,53,21,51,12,45,8,15,28,39,35,37,49,44,56,33,30,41,10,3,31,43,14,46,42,18,26,55,59,27,58,7,6,47,20,36,13,57];
+
+  const DAILY_MELODY_SET = new Set(MELODY_POOL.map(m => m.join('-')));
+  const MAX_ATTEMPTS = 6;
+  const MELODY_LEN = 5;
+  const NOTE_STEP_MS = 350;
+  const FLIP_STEP_MS = 340;
+  const SCHEMA_VERSION = 1;
+  const CANONICAL_URL = 'https://peterkuo.github.io/ear-wordle/';
+
+  /* ========================
+     1b. Safe Storage & Global Error Escape Hatch (R009 compatible)
+     ======================== */
+  function storageGet(key) {
+    try {
+      return localStorage.getItem('archive:ear-wordle:v005:' + key);
+    } catch {
+      return null;
+    }
+  }
+
+  function storageSet(key, value) {
+    try {
+      localStorage.setItem('archive:ear-wordle:v005:' + key, value);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function storageRemove(key) {
+    try {
+      localStorage.removeItem('archive:ear-wordle:v005:' + key);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  let errorBannerShown = false;
+  let errorBannerBound = false;
+  function showErrorBanner() {
+    if (errorBannerShown) return;
+    const banner = document.getElementById('errorBanner');
+    if (!banner) return;
+    errorBannerShown = true;
+    const gt = typeof GAME_TEXT === 'object' && GAME_TEXT[currentLang] ? GAME_TEXT[currentLang] : null;
+    const textEl = document.getElementById('errorBannerText');
+    const reloadEl = document.getElementById('errorReloadBtn');
+    const resetEl = document.getElementById('errorResetBtn');
+    if (textEl && gt) textEl.textContent = gt.errorTitle;
+    if (reloadEl && gt) reloadEl.textContent = gt.errorReload;
+    if (resetEl && gt) resetEl.textContent = gt.errorReset;
+    if (!errorBannerBound) {
+      errorBannerBound = true;
+      if (reloadEl) {
+        reloadEl.addEventListener('click', () => {
+          window.history.go(0);
+        });
+      }
+      if (resetEl) {
+        let resetArmed = false;
+        let resetArmTimer = null;
+        resetEl.addEventListener('click', () => {
+          if (!resetArmed) {
+            resetArmed = true;
+            const curGt = typeof GAME_TEXT === 'object' && GAME_TEXT[currentLang] ? GAME_TEXT[currentLang] : null;
+            if (curGt && curGt.errorResetConfirm) resetEl.textContent = curGt.errorResetConfirm;
+            clearTimeout(resetArmTimer);
+            resetArmTimer = setTimeout(() => {
+              resetArmed = false;
+              const gtNow = typeof GAME_TEXT === 'object' && GAME_TEXT[currentLang] ? GAME_TEXT[currentLang] : null;
+              if (gtNow && gtNow.errorReset) resetEl.textContent = gtNow.errorReset;
+            }, 3500);
+            return;
+          }
+          clearTimeout(resetArmTimer);
+          try { storageRemove(LANG_KEY); } catch { /* ignore */ }
+          try { storageRemove(DAILY_KEY); } catch { /* ignore */ }
+          try { storageRemove(STATS_KEY); } catch { /* ignore */ }
+          try { storageRemove(MUTE_TIP_KEY); } catch { /* ignore */ }
+          window.history.go(0);
+        });
+      }
+    }
+    banner.hidden = false;
+  }
+
+  window.addEventListener('error', event => {
+    const msg = event && typeof event.message === 'string' ? event.message : '';
+    if (msg === 'Script error.' && !event.filename && !event.lineno) return;
+    if (msg.includes('ResizeObserver loop')) return;
+    showErrorBanner();
+  });
+
+  window.addEventListener('unhandledrejection', () => {
+    showErrorBanner();
+  });
+
+  /* ========================
+     2. Game UI Text (all 18 supported languages)
+     ======================== */
+  const GAME_TEXT = {
+    en: {
+      pageTitle: 'EarWordle',
+      playDaily: 'Listen',
+      playPractice: 'Listen (Practice)',
+      playing: 'Playing…',
+      stopPlaying: 'Stop',
+      melodySub: 'C major · 5 notes · Unlimited replays',
+      refC: 'Ref',
+      refCTitle: 'Play C4 reference pitch',
+      openResult: 'Results',
+      backDailyShort: 'Daily',
+      backToDaily: n => `Back to Daily #${n}`,
+      backToDailyToast: n => `Returned to Daily #${n}`,
+      del: 'Delete',
+      preview: 'Preview',
+      submit: 'Submit',
+      kbdHint: 'Keys: A–K for C4–C5 · Space Listen · Backspace Delete · Enter Submit · ? Help',
+      practiceBadge: 'Practice',
+      needFive: 'Play all 5 notes before submitting!',
+      noNotesPreview: 'Play some notes first to preview.',
+      copied: 'Spoiler-free score copied!',
+      copyFail: 'Copy failed — please select the text above.',
+      newPracticeToast: 'New random tune ready! Press Listen.',
+      audioBlocked: 'Sound unavailable. Check device mute switch and volume.',
+      muteTip: 'iPhone / iPad: flip the side Silent switch off and turn up volume.',
+      muteTipClose: 'Dismiss mute tip',
+      winTitle: 'Pitch Perfect!',
+      winSub: n => `Solved in ${n} / ${MAX_ATTEMPTS} tries`,
+      loseTitle: 'So Close!',
+      loseSub: 'Listen to the answer and try another tune.',
+      replaySolved: 'Replay winning melody',
+      replayAnswer: 'Listen to answer melody',
+      copyShare: 'Copy result',
+      nativeShare: 'Share',
+      randomPractice: 'Random practice',
+      statPlayed: 'Played',
+      statWinRate: 'Win %',
+      statStreak: 'Streak',
+      statBest: 'Best',
+      ruleIntro: [['strong', 'Goal.'], ' Listen to the 5-note C major melody (white keys C4–C5) and guess it in 6 tries.'],
+      rule1: [['strong', '1. Listen first.'], ' Tap ', ['strong', 'Listen'], ' as many times as you like. Use ', ['strong', 'C4'], ' as your reference pitch if needed.'],
+      rule2: [['strong', '2. Play & submit.'], ' Tap the 8 electric piano keys (or use keys ', ['strong', 'A–K'], '), then press ', ['strong', 'Submit'], ':'],
+      ruleGreen: [['strong', 'Green'], ': right pitch in the exact spot.'],
+      ruleYellow: [['strong', 'Yellow'], ': pitch is in the melody, wrong spot.'],
+      ruleGray: [['strong', 'Gray'], ': pitch is not in the melody.'],
+      ruleTip: [['strong', 'Tip.'], ' Tap any submitted row to replay that guess. Check that your device is not muted and volume is turned up.'],
+      ruleAudioNote: [['strong', 'Audio privacy.'], ' All piano sounds are synthesized offline in your browser with zero external audio files and zero silent keep-alive audio.'],
+      startPlay: 'Start listening',
+      shareTagPractice: 'Practice',
+      rowReplayLabel: n => `Row ${n} — tap to replay`,
+      shareFail: 'Share cancelled or unavailable — copied text instead.',
+      shareApp: 'Share EarWordle',
+      shareInvite: 'Can you guess today’s 5-note C major melody by ear? Play EarWordle!',
+      linkCopied: 'Link copied!',
+      errorTitle: 'Something went wrong. Reload or reset local settings.',
+      errorReload: 'Reload',
+      errorReset: 'Reset settings',
+      errorResetConfirm: 'Tap again to reset'
+    },
+    'zh-TW': {
+      pageTitle: 'EarWordle 聽音猜旋律',
+      playDaily: '聆聽今日題目',
+      playPractice: '聆聽練習題',
+      playing: '播放中…',
+      stopPlaying: '停止',
+      melodySub: 'C 大調 5 音符・可無限重聽',
+      refC: '基準音',
+      refCTitle: '播放 C4 基準音',
+      openResult: '戰績・練習',
+      backDailyShort: '回今日',
+      backToDaily: n => `回到今日題目 #${n}`,
+      backToDailyToast: n => `已切回今日題目 #${n}`,
+      del: '刪除',
+      preview: '試聽',
+      submit: '送出',
+      kbdHint: '鍵盤：A–K 彈奏 C4–C5 ｜ 空白鍵聽題目 ｜ Backspace 刪除 ｜ Enter 送出 ｜ ? 說明',
+      practiceBadge: '隨機練習',
+      needFive: '請先彈滿 5 個音符再送出！',
+      noNotesPreview: '目前還沒有輸入音符喔',
+      copied: '已複製不劇透戰績！',
+      copyFail: '複製失敗，請手動選取上方文字。',
+      newPracticeToast: '已切換隨機新題！按聆聽開始挑戰',
+      audioBlocked: '無法播放聲音，請確認裝置未靜音並開啟音量。',
+      muteTip: 'iPhone／iPad：若無聲請關閉側邊靜音開關並調高音量。',
+      muteTipClose: '關閉靜音提示',
+      winTitle: '完美聽出！',
+      winSub: n => `你在第 ${n} 次反彈成功解鎖旋律`,
+      loseTitle: '可惜差一點！',
+      loseSub: '聽聽正確答案，再挑戰下一首隨機練習吧。',
+      replaySolved: '重播解題旋律',
+      replayAnswer: '聆聽正確答案',
+      copyShare: '複製不劇透戰績',
+      nativeShare: '分享',
+      randomPractice: '隨機新題練習',
+      statPlayed: '已玩',
+      statWinRate: '勝率',
+      statStreak: '連勝',
+      statBest: '最佳',
+      ruleIntro: [['strong', '遊戲目標。'], '用耳朵聽出每天的 5 音符 C 大調旋律（皆為白鍵 C4–C5），在 6 次機會內反彈過關。'],
+      rule1: [['strong', '1. 先聽旋律。'], '點「', ['strong', '聆聽今日題目'], '」可無限次重播，也能先按 ', ['strong', 'C4 基準音'], '校正音感。'],
+      rule2: [['strong', '2. 彈奏送出。'], '在下方 8 鍵電鋼琴（或鍵盤 ', ['strong', 'A–K'], '）輸入猜測，點「', ['strong', '送出'], '」查看顏色提示：'],
+      ruleGreen: [['strong', '綠色'], '：音高與位置完全正確。'],
+      ruleYellow: [['strong', '黃色'], '：旋律有這個音，但位置不對。'],
+      ruleGray: [['strong', '灰色'], '：這段旋律裡沒有這個音。'],
+      ruleTip: [['strong', '小技巧。'], '點擊已送出的任一列可隨時重聽。遊玩前請確認裝置未開啟靜音開關並調高音量。'],
+      ruleAudioNote: [['strong', '音訊與隱私。'], '琴聲皆於瀏覽器離線即時合成，零外部音檔，也不使用無聲音訊防止休眠。'],
+      startPlay: '開始聽音挑戰',
+      shareTagPractice: '練習',
+      rowReplayLabel: n => `第 ${n} 次猜測 — 點擊重聽`,
+      shareFail: '系統分享已取消或不可用。',
+      shareApp: '分享 EarWordle',
+      shareInvite: '你能用耳朵聽出今天的 5 音符旋律嗎？一起玩 EarWordle！',
+      linkCopied: '已複製網址！',
+      errorTitle: '發生未預期錯誤，可重新載入或重設本機設定。',
+      errorReload: '重新載入',
+      errorReset: '重設設定',
+      errorResetConfirm: '再按一次確認重設'
+    },
+    'zh-CN': {
+      pageTitle: 'EarWordle 听音猜旋律',
+      playDaily: '听今日题目',
+      playPractice: '听练习题',
+      playing: '播放中…',
+      stopPlaying: '停止',
+      melodySub: 'C 大调 5 音符・可无限重听',
+      refC: '基准音',
+      refCTitle: '播放 C4 基准音',
+      openResult: '战绩・练习',
+      backDailyShort: '回今日',
+      backToDaily: n => `回到今日题目 #${n}`,
+      backToDailyToast: n => `已切回今日题目 #${n}`,
+      del: '删除',
+      preview: '试听',
+      submit: '提交',
+      kbdHint: '键盘：A–K 弹奏 C4–C5 ｜ 空格听题目 ｜ Backspace 删除 ｜ Enter 提交',
+      practiceBadge: '随机练习',
+      needFive: '请先弹满 5 个音符再提交！',
+      noNotesPreview: '目前还没有输入音符',
+      copied: '已复制无剧透战绩！',
+      copyFail: '复制失败，请手动选取上方文字。',
+      newPracticeToast: '已切换随机新题！按听题目开始',
+      audioBlocked: '无法播放声音，请确认设备未静音并调高音量。',
+      muteTip: 'iPhone／iPad：若无声请关闭侧边静音开关并调高音量。',
+      muteTipClose: '关闭静音提示',
+      winTitle: '完美听出！',
+      winSub: n => `你在第 ${n} 次尝试成功猜出旋律`,
+      loseTitle: '差一点！',
+      loseSub: '听听正确答案，再挑战下一首随机练习吧。',
+      replaySolved: '重播通关旋律',
+      replayAnswer: '收听正确答案',
+      copyShare: '复制无剧透战绩',
+      nativeShare: '分享',
+      randomPractice: '随机新题练习',
+      statPlayed: '已玩',
+      statWinRate: '胜率',
+      statStreak: '连胜',
+      statBest: '最佳',
+      ruleIntro: [['strong', '游戏目标。'], '用耳朵听出每天的 5 音符 C 大调旋律（白键 C4–C5），在 6 次机会内弹对过关。'],
+      rule1: [['strong', '1. 先听旋律。'], '点“', ['strong', '听今日题目'], '”可无限重播，也能先按 ', ['strong', 'C4 基准音'], '找准音高。'],
+      rule2: [['strong', '2. 弹奏提交。'], '点击下方 8 键电钢琴（或键盘 ', ['strong', 'A–K'], '）输入猜测，点“', ['strong', '提交'], '”查看提示：'],
+      ruleGreen: [['strong', '绿色'], '：音高与位置完全正确。'],
+      ruleYellow: [['strong', '黄色'], '：旋律中有这个音，但位置不对。'],
+      ruleGray: [['strong', '灰色'], '：这段旋律里没有这个音。'],
+      ruleTip: [['strong', '小技巧。'], '点击已提交的任意一行可随时重听。请确认设备未开启静音开关并调高音量。'],
+      ruleAudioNote: [['strong', '音频与隐私。'], '琴声均在浏览器离线实时合成，零外部音频文件，也不使用静音音频防止休眠。'],
+      startPlay: '开始听音挑战',
+      shareTagPractice: '练习',
+      rowReplayLabel: n => `第 ${n} 次猜测 — 点击重听`,
+      shareFail: '系统分享已取消或不可用。',
+      shareApp: '分享 EarWordle',
+      shareInvite: '你能用耳朵听出今天的 5 音符旋律吗？来玩 EarWordle！',
+      linkCopied: '已复制链接！',
+      errorTitle: '发生意外错误，可重新加载或重置本地设置。',
+      errorReload: '重新加载',
+      errorReset: '重置设置',
+      errorResetConfirm: '再按一次确认重置'
+    },
+    ja: {
+      pageTitle: 'EarWordle 音当てメロディ',
+      playDaily: '聴く',
+      playPractice: '練習を聴く',
+      playing: '再生中…',
+      stopPlaying: '停止',
+      melodySub: 'ハ長調・5音・何度でも再生可',
+      refC: '基準音',
+      refCTitle: '基準音 C4 を再生',
+      openResult: '戦績・練習',
+      backDailyShort: '今日へ',
+      backToDaily: n => `今日の問題 #${n} へ戻る`,
+      backToDailyToast: n => `今日の問題 #${n} に戻りました`,
+      del: '削除',
+      preview: '試聴',
+      submit: '決定',
+      kbdHint: 'キー：A–K で C4–C5 ｜ Space 再生 ｜ Backspace 削除 ｜ Enter 決定',
+      practiceBadge: '練習',
+      needFive: '5音すべて入力してから決定してください。',
+      noNotesPreview: '先に音をいくつか弾いてください。',
+      copied: 'ネタバレなしの結果をコピーしました！',
+      copyFail: 'コピーできませんでした。上の文字を選んでコピーしてください。',
+      newPracticeToast: '新しい練習問題を用意しました。「聴く」を押してください。',
+      audioBlocked: '音が出ません。消音スイッチと音量をご確認ください。',
+      muteTip: 'iPhone／iPad：音が出ない時は側面の消音スイッチをオフにして音量を上げてください。',
+      muteTipClose: '消音の案内を閉じる',
+      winTitle: 'パーフェクト！',
+      winSub: n => `${n} / ${MAX_ATTEMPTS} 回で正解しました`,
+      loseTitle: 'おしい！',
+      loseSub: '正解のメロディを聴いて、次の問題に挑戦しましょう。',
+      replaySolved: '正解メロディを再生',
+      replayAnswer: '答えのメロディを聴く',
+      copyShare: '結果をコピー',
+      nativeShare: '共有',
+      randomPractice: 'ランダム練習',
+      statPlayed: 'プレイ',
+      statWinRate: '勝率',
+      statStreak: '連勝',
+      statBest: '最高',
+      ruleIntro: [['strong', '目的。'], 'ハ長調の5音メロディ（白鍵 C4–C5）を聴いて、6回以内に当てましょう。'],
+      rule1: [['strong', '1. まず聴く。'], '「', ['strong', '聴く'], '」は何回でも押せます。必要なら ', ['strong', 'C4'], ' で基準音を確認してください。'],
+      rule2: [['strong', '2. 弾いて決定。'], '8鍵エレピ（または ', ['strong', 'A–K'], ' キー）で入力し、「', ['strong', '決定'], '」を押します：'],
+      ruleGreen: [['strong', '緑'], '：音も位置も正解です。'],
+      ruleYellow: [['strong', '黄'], '：メロディに含まれますが位置が違います。'],
+      ruleGray: [['strong', '灰'], '：このメロディには含まれません。'],
+      ruleTip: [['strong', 'ヒント。'], '決定済みの行をタップすると何度でも聴き直せます。消音モードと音量にご注意ください。'],
+      ruleAudioNote: [['strong', '音声とプライバシー。'], '音はブラウザ内でオフライン合成されます。外部音源や無音再生による維持は行いません。'],
+      startPlay: '聴音スタート',
+      shareTagPractice: '練習',
+      rowReplayLabel: n => `${n}行目を再生`,
+      shareFail: '共有がキャンセルまたは利用できません。',
+      shareApp: 'EarWordle を共有',
+      shareInvite: '今日の5音メロディ、耳だけで当てられる？EarWordle に挑戦！',
+      linkCopied: 'リンクをコピーしました！',
+      errorTitle: '問題が発生しました。再読み込みか設定リセットをお試しください。',
+      errorReload: '再読み込み',
+      errorReset: '設定をリセット',
+      errorResetConfirm: 'もう一度押してリセット'
+    },
+    ko: {
+      pageTitle: 'EarWordle 멜로디 퀴즈',
+      playDaily: '듣기',
+      playPractice: '연습 듣기',
+      playing: '재생 중…',
+      stopPlaying: '정지',
+      melodySub: '다장조 · 5음 · 무한 다시 듣기',
+      refC: '기준음',
+      refCTitle: 'C4 기준음 재생',
+      openResult: '전적・연습',
+      backDailyShort: '오늘 문제',
+      backToDaily: n => `오늘의 문제 #${n}로 돌아가기`,
+      backToDailyToast: n => `오늘의 문제 #${n}로 돌아왔습니다`,
+      del: '삭제',
+      preview: '미리듣기',
+      submit: '제출',
+      kbdHint: '키: A–K(C4–C5) · Space 듣기 · Backspace 삭제 · Enter 제출',
+      practiceBadge: '연습',
+      needFive: '5개 음을 모두 입력한 뒤 제출하세요!',
+      noNotesPreview: '먼저 음을 입력해 주세요.',
+      copied: '스포일러 없는 결과를 복사했습니다!',
+      copyFail: '복사에 실패했습니다. 위 텍스트를 직접 선택하세요.',
+      newPracticeToast: '새 랜덤 문제가 준비됐어요! 듣기를 눌러 주세요.',
+      audioBlocked: '소리를 재생할 수 없습니다. 무음 스위치와 음량을 확인하세요.',
+      muteTip: 'iPhone/iPad: 소리가 안 나면 측면 무음 스위치를 끄고 음량을 높이세요.',
+      muteTipClose: '무음 안내 닫기',
+      winTitle: '완벽합니다!',
+      winSub: n => `${n} / ${MAX_ATTEMPTS}번 만에 맞혔습니다`,
+      loseTitle: '아쉬워요!',
+      loseSub: '정답 멜로디를 들어 보고 새 문제에 도전해 보세요.',
+      replaySolved: '정답 멜로디 다시 듣기',
+      replayAnswer: '정답 멜로디 듣기',
+      copyShare: '결과 복사',
+      nativeShare: '공유',
+      randomPractice: '랜덤 연습',
+      statPlayed: '플레이',
+      statWinRate: '승률',
+      statStreak: '연승',
+      statBest: '최고',
+      ruleIntro: [['strong', '목표.'], ' 5음 다장조 멜로디(흰건반 C4–C5)를 듣고 6번 안에 맞히세요.'],
+      rule1: [['strong', '1. 먼저 듣기.'], ' ', ['strong', '듣기'], '는 제한 없이 누를 수 있으며, 필요하면 ', ['strong', 'C4'], ' 기준음을 활용하세요.'],
+      rule2: [['strong', '2. 연주 후 제출.'], ' 8건반 전자피아노(또는 ', ['strong', 'A–K'], ' 키)로 입력하고 ', ['strong', '제출'], '을 누르세요:'],
+      ruleGreen: [['strong', '초록'], ': 음과 위치가 모두 맞음.'],
+      ruleYellow: [['strong', '노랑'], ': 음은 있지만 위치가 다름.'],
+      ruleGray: [['strong', '회색'], ': 멜로디에 없는 음.'],
+      ruleTip: [['strong', '팁.'], ' 제출한 줄을 탭하면 다시 들을 수 있습니다. 무음 상태와 음량을 확인하세요.'],
+      ruleAudioNote: [['strong', '오디오 및 개인정보.'], ' 모든 피아노 소리는 브라우저에서 오프라인 합성되며 외부 음원이나 무음 유지 오디오를 쓰지 않습니다.'],
+      startPlay: '듣기 시작',
+      shareTagPractice: '연습',
+      rowReplayLabel: n => `${n}번째 줄 다시 듣기`,
+      shareFail: '공유가 취소되었거나 사용할 수 없습니다.',
+      shareApp: 'EarWordle 공유',
+      shareInvite: '오늘의 5음 멜로디를 귀로 맞혀 보세요! EarWordle',
+      linkCopied: '링크를 복사했습니다!',
+      errorTitle: '오류가 발생했습니다. 새로고침하거나 설정을 초기화하세요.',
+      errorReload: '새로고침',
+      errorReset: '설정 초기화',
+      errorResetConfirm: '한 번 더 눌러 초기화'
+    },
+    es: {
+      pageTitle: 'EarWordle Melodía',
+      playDaily: 'Escuchar',
+      playPractice: 'Escuchar',
+      playing: 'Sonando…',
+      stopPlaying: 'Detener',
+      melodySub: 'Do mayor · 5 notas · Repeticiones ilimitadas',
+      refC: 'Ref',
+      refCTitle: 'Reproducir nota de referencia C4',
+      openResult: 'Resumen',
+      backDailyShort: 'Hoy',
+      backToDaily: n => `Volver al reto #${n}`,
+      backToDailyToast: n => `Volviste al reto #${n}`,
+      del: 'Borrar',
+      preview: 'Oír',
+      submit: 'Enviar',
+      kbdHint: 'Teclas: A–K para C4–C5 · Espacio Escuchar · Retroceso Borrar · Enter Enviar',
+      practiceBadge: 'Práctica',
+      needFive: '¡Toca las 5 notas antes de enviar!',
+      noNotesPreview: 'Toca algunas notas primero para oírlas.',
+      copied: '¡Resultado sin spoilers copiado!',
+      copyFail: 'No se pudo copiar. Selecciona el texto de arriba.',
+      newPracticeToast: '¡Nueva melodía lista! Pulsa Escuchar.',
+      audioBlocked: 'Audio no disponible. Revisa el modo silencio y el volumen.',
+      muteTip: 'iPhone / iPad: desactiva el interruptor lateral de silencio y sube el volumen.',
+      muteTipClose: 'Ocultar aviso de silencio',
+      winTitle: '¡Oído perfecto!',
+      winSub: n => `Resuelto en ${n} / ${MAX_ATTEMPTS} intentos`,
+      loseTitle: '¡Casi!',
+      loseSub: 'Escucha la respuesta y prueba otra melodía.',
+      replaySolved: 'Repetir melodía ganadora',
+      replayAnswer: 'Escuchar la respuesta',
+      copyShare: 'Copiar resultado',
+      nativeShare: 'Compartir',
+      randomPractice: 'Práctica aleatoria',
+      statPlayed: 'Jugadas',
+      statWinRate: '% Victorias',
+      statStreak: 'Racha',
+      statBest: 'Mejor',
+      ruleIntro: [['strong', 'Objetivo.'], ' Escucha la melodía de 5 notas en Do mayor (teclas blancas C4–C5) y adivínala en 6 intentos.'],
+      rule1: [['strong', '1. Escucha primero.'], ' Pulsa ', ['strong', 'Escuchar'], ' cuantas veces quieras. Usa ', ['strong', 'C4'], ' como referencia si lo necesitas.'],
+      rule2: [['strong', '2. Toca y envía.'], ' Usa el piano de 8 teclas (o las teclas ', ['strong', 'A–K'], ') y pulsa ', ['strong', 'Enviar'], ':'],
+      ruleGreen: [['strong', 'Verde'], ': nota correcta en el lugar exacto.'],
+      ruleYellow: [['strong', 'Amarillo'], ': la nota está en la melodía, en otro lugar.'],
+      ruleGray: [['strong', 'Gris'], ': la nota no está en la melodía.'],
+      ruleTip: [['strong', 'Consejo.'], ' Toca cualquier fila enviada para volver a oírla. Revisa que el dispositivo no esté en silencio.'],
+      ruleAudioNote: [['strong', 'Privacidad de audio.'], ' Todo el sonido se sintetiza sin conexión en tu navegador, sin archivos externos ni audio silencioso de relleno.'],
+      startPlay: 'Empezar a escuchar',
+      shareTagPractice: 'Práctica',
+      rowReplayLabel: n => `Fila ${n} — toca para repetir`,
+      shareFail: 'Compartir cancelado o no disponible.',
+      shareApp: 'Compartir EarWordle',
+      shareInvite: '¿Puedes adivinar de oído la melodía de 5 notas de hoy? ¡Juega EarWordle!',
+      linkCopied: '¡Enlace copiado!',
+      errorTitle: 'Algo salió mal. Recarga o restablece los ajustes locales.',
+      errorReload: 'Recargar',
+      errorReset: 'Restablecer',
+      errorResetConfirm: 'Pulsa de nuevo para confirmar'
+    },
+    pt: {
+      pageTitle: 'EarWordle Melodia',
+      playDaily: 'Ouvir',
+      playPractice: 'Ouvir',
+      playing: 'Tocando…',
+      stopPlaying: 'Parar',
+      melodySub: 'Dó maior · 5 notas · Repetições ilimitadas',
+      refC: 'Ref',
+      refCTitle: 'Tocar nota de referência C4',
+      openResult: 'Resumo',
+      backDailyShort: 'Hoje',
+      backToDaily: n => `Voltar ao desafio #${n}`,
+      backToDailyToast: n => `Voltou ao desafio #${n}`,
+      del: 'Apagar',
+      preview: 'Testar',
+      submit: 'Enviar',
+      kbdHint: 'Teclas: A–K para C4–C5 · Espaço Ouvir · Backspace Apagar · Enter Enviar',
+      practiceBadge: 'Treino',
+      needFive: 'Toque as 5 notas antes de enviar!',
+      noNotesPreview: 'Toque algumas notas primeiro para ouvir.',
+      copied: 'Resultado sem spoilers copiado!',
+      copyFail: 'Falha ao copiar. Selecione o texto acima.',
+      newPracticeToast: 'Nova melodia pronta! Toque em Ouvir.',
+      audioBlocked: 'Som indisponível. Verifique o modo silencioso e o volume.',
+      muteTip: 'iPhone / iPad: desligue a chave lateral de silêncio e aumente o volume.',
+      muteTipClose: 'Fechar aviso de silêncio',
+      winTitle: 'Ouvido perfeito!',
+      winSub: n => `Acertou em ${n} / ${MAX_ATTEMPTS} tentativas`,
+      loseTitle: 'Quase lá!',
+      loseSub: 'Ouça a resposta e tente outra melodia.',
+      replaySolved: 'Ouvir melodia vencedora',
+      replayAnswer: 'Ouvir a resposta',
+      copyShare: 'Copiar resultado',
+      nativeShare: 'Compartilhar',
+      randomPractice: 'Treino aleatório',
+      statPlayed: 'Jogadas',
+      statWinRate: '% Vitórias',
+      statStreak: 'Sequência',
+      statBest: 'Recorde',
+      ruleIntro: [['strong', 'Objetivo.'], ' Ouça a melodia de 5 notas em Dó maior (teclas brancas C4–C5) e descubra em 6 tentativas.'],
+      rule1: [['strong', '1. Ouça primeiro.'], ' Toque em ', ['strong', 'Ouvir'], ' quantas vezes quiser. Use ', ['strong', 'C4'], ' como nota de referência.'],
+      rule2: [['strong', '2. Toque e envie.'], ' Use o piano de 8 teclas (ou teclas ', ['strong', 'A–K'], ') e pressione ', ['strong', 'Enviar'], ':'],
+      ruleGreen: [['strong', 'Verde'], ': nota certa no lugar exato.'],
+      ruleYellow: [['strong', 'Amarelo'], ': nota presente na melodia, mas em outro lugar.'],
+      ruleGray: [['strong', 'Cinza'], ': nota ausente da melodia.'],
+      ruleTip: [['strong', 'Dica.'], ' Toque em qualquer linha enviada para ouvir novamente. Confira se o aparelho não está no silencioso.'],
+      ruleAudioNote: [['strong', 'Privacidade de áudio.'], ' Todo o som é sintetizado offline no navegador, sem arquivos externos nem áudio silencioso para manter ativo.'],
+      startPlay: 'Começar a ouvir',
+      shareTagPractice: 'Treino',
+      rowReplayLabel: n => `Linha ${n} — toque para ouvir`,
+      shareFail: 'Compartilhamento cancelado ou indisponível.',
+      shareApp: 'Compartilhar EarWordle',
+      shareInvite: 'Consegue adivinhar de ouvido a melodia de 5 notas de hoje? Jogue EarWordle!',
+      linkCopied: 'Link copiado!',
+      errorTitle: 'Algo deu errado. Recarregue ou redefina os ajustes locais.',
+      errorReload: 'Recarregar',
+      errorReset: 'Redefinir',
+      errorResetConfirm: 'Toque novamente para redefinir'
+    },
+    fr: {
+      pageTitle: 'EarWordle Mélodie',
+      playDaily: 'Écouter',
+      playPractice: 'Écouter',
+      playing: 'Lecture…',
+      stopPlaying: 'Arrêter',
+      melodySub: 'Do majeur · 5 notes · Écoutes illimitées',
+      refC: 'Réf',
+      refCTitle: 'Jouer la note de référence C4',
+      openResult: 'Bilan',
+      backDailyShort: 'Du jour',
+      backToDaily: n => `Retour au défi #${n}`,
+      backToDailyToast: n => `Retour au défi #${n}`,
+      del: 'Effacer',
+      preview: 'Tester',
+      submit: 'Valider',
+      kbdHint: 'Touches : A–K pour C4–C5 · Espace Écouter · Retour Effacer · Entrée Valider',
+      practiceBadge: 'Essai',
+      needFive: 'Jouez les 5 notes avant de valider !',
+      noNotesPreview: 'Jouez d’abord quelques notes.',
+      copied: 'Résultat sans spoiler copié !',
+      copyFail: 'Échec de copie. Sélectionnez le texte ci-dessus.',
+      newPracticeToast: 'Nouvelle mélodie prête ! Appuyez sur Écouter.',
+      audioBlocked: 'Son indisponible. Vérifiez le mode silencieux et le volume.',
+      muteTip: 'iPhone / iPad : désactivez le bouton latéral Silence et montez le volume.',
+      muteTipClose: 'Fermer l’avis silence',
+      winTitle: 'Oreille parfaite !',
+      winSub: n => `Trouvé en ${n} / ${MAX_ATTEMPTS} essais`,
+      loseTitle: 'Presque !',
+      loseSub: 'Écoutez la réponse puis essayez un autre air.',
+      replaySolved: 'Réécouter la mélodie',
+      replayAnswer: 'Écouter la réponse',
+      copyShare: 'Copier le résultat',
+      nativeShare: 'Partager',
+      randomPractice: 'Mélodie aléatoire',
+      statPlayed: 'Parties',
+      statWinRate: '% Réussite',
+      statStreak: 'Série',
+      statBest: 'Record',
+      ruleIntro: [['strong', 'But.'], ' Écoutez la mélodie de 5 notes en Do majeur (touches blanches C4–C5) et trouvez-la en 6 essais.'],
+      rule1: [['strong', '1. Écoutez d’abord.'], ' Touchez ', ['strong', 'Écouter'], ' autant que vous voulez. Servez-vous de ', ['strong', 'C4'], ' comme repère.'],
+      rule2: [['strong', '2. Jouez et validez.'], ' Utilisez le piano à 8 touches (ou ', ['strong', 'A–K'], ') puis appuyez sur ', ['strong', 'Valider'], ' :'],
+      ruleGreen: [['strong', 'Vert'], ' : bonne note au bon endroit.'],
+      ruleYellow: [['strong', 'Jaune'], ' : note présente, mais mal placée.'],
+      ruleGray: [['strong', 'Gris'], ' : note absente de la mélodie.'],
+      ruleTip: [['strong', 'Astuce.'], ' Touchez une ligne validée pour la réécouter. Vérifiez que le mode silencieux est désactivé.'],
+      ruleAudioNote: [['strong', 'Confidentialité audio.'], ' Les sons sont synthétisés hors ligne dans le navigateur, sans fichier externe ni audio muet de maintien.'],
+      startPlay: 'Commencer l’écoute',
+      shareTagPractice: 'Essai',
+      rowReplayLabel: n => `Ligne ${n} — toucher pour réécouter`,
+      shareFail: 'Partage annulé ou indisponible.',
+      shareApp: 'Partager EarWordle',
+      shareInvite: 'Saurez-vous deviner à l’oreille la mélodie de 5 notes du jour ? Jouez à EarWordle !',
+      linkCopied: 'Lien copié !',
+      errorTitle: 'Une erreur s’est produite. Rechargez ou réinitialisez les réglages.',
+      errorReload: 'Recharger',
+      errorReset: 'Réinitialiser',
+      errorResetConfirm: 'Appuyez encore pour confirmer'
+    },
+    de: {
+      pageTitle: 'EarWordle Melodie',
+      playDaily: 'Anhören',
+      playPractice: 'Anhören',
+      playing: 'Läuft…',
+      stopPlaying: 'Stopp',
+      melodySub: 'C-Dur · 5 Töne · Unbegrenzt anhören',
+      refC: 'Ref',
+      refCTitle: 'Referenzton C4 abspielen',
+      openResult: 'Bilanz',
+      backDailyShort: 'Heute',
+      backToDaily: n => `Zurück zu #${n}`,
+      backToDailyToast: n => `Zurück zu Tagesrätsel #${n}`,
+      del: 'Löschen',
+      preview: 'Testen',
+      submit: 'Prüfen',
+      kbdHint: 'Tasten: A–K für C4–C5 · Leertaste Anhören · Backspace Löschen · Enter Prüfen',
+      practiceBadge: 'Übung',
+      needFive: 'Bitte alle 5 Töne vor dem Prüfen spielen!',
+      noNotesPreview: 'Spiele zuerst einige Töne.',
+      copied: 'Spoilerfreies Ergebnis kopiert!',
+      copyFail: 'Kopieren fehlgeschlagen. Bitte Text oben markieren.',
+      newPracticeToast: 'Neue Übungsmelodie bereit! Drücke Anhören.',
+      audioBlocked: 'Kein Ton verfügbar. Stummschalter und Lautstärke prüfen.',
+      muteTip: 'iPhone / iPad: Seitlichen Stummschalter ausschalten und Lautstärke erhöhen.',
+      muteTipClose: 'Stumm-Hinweis schließen',
+      winTitle: 'Perfektes Gehör!',
+      winSub: n => `In ${n} / ${MAX_ATTEMPTS} Versuchen gelöst`,
+      loseTitle: 'Knapp vorbei!',
+      loseSub: 'Höre die Lösung an und probiere eine neue Melodie.',
+      replaySolved: 'Gelöste Melodie abspielen',
+      replayAnswer: 'Lösung anhören',
+      copyShare: 'Ergebnis kopieren',
+      nativeShare: 'Teilen',
+      randomPractice: 'Zufällige Übung',
+      statPlayed: 'Gespielt',
+      statWinRate: 'Quote',
+      statStreak: 'Serie',
+      statBest: 'Beste',
+      ruleIntro: [['strong', 'Ziel.'], ' Höre die 5-Ton-Melodie in C-Dur (weiße Tasten C4–C5) und errate sie in 6 Versuchen.'],
+      rule1: [['strong', '1. Zuerst hören.'], ' Tippe beliebig oft auf ', ['strong', 'Anhören'], '. Nutze ', ['strong', 'C4'], ' als Referenzton.'],
+      rule2: [['strong', '2. Spielen & prüfen.'], ' Nutze das 8-Tasten-Piano (oder ', ['strong', 'A–K'], ') und tippe auf ', ['strong', 'Prüfen'], ':'],
+      ruleGreen: [['strong', 'Grün'], ': richtiger Ton an der exakten Stelle.'],
+      ruleYellow: [['strong', 'Gelb'], ': Ton kommt vor, aber an anderer Stelle.'],
+      ruleGray: [['strong', 'Grau'], ': Ton kommt nicht vor.'],
+      ruleTip: [['strong', 'Tipp.'], ' Tippe auf eine geprüfte Zeile zum erneuten Anhören. Prüfe Stummschalter und Lautstärke.'],
+      ruleAudioNote: [['strong', 'Audio-Datenschutz.'], ' Alle Klänge werden offline im Browser erzeugt – ohne externe Audiodateien oder stummes Wachhalten.'],
+      startPlay: 'Jetzt anhören',
+      shareTagPractice: 'Übung',
+      rowReplayLabel: n => `Zeile ${n} — erneut abspielen`,
+      shareFail: 'Teilen abgebrochen oder nicht verfügbar.',
+      shareApp: 'EarWordle teilen',
+      shareInvite: 'Errätst du die heutige 5-Ton-Melodie nach Gehör? Spiele EarWordle!',
+      linkCopied: 'Link kopiert!',
+      errorTitle: 'Etwas ist schiefgelaufen. Neu laden oder Einstellungen zurücksetzen.',
+      errorReload: 'Neu laden',
+      errorReset: 'Zurücksetzen',
+      errorResetConfirm: 'Erneut tippen zum Bestätigen'
+    },
+    it: {
+      pageTitle: 'EarWordle Melodia',
+      playDaily: 'Ascolta',
+      playPractice: 'Ascolta',
+      playing: 'In corso…',
+      stopPlaying: 'Ferma',
+      melodySub: 'Do maggiore · 5 note · Ascolti illimitati',
+      refC: 'Rif',
+      refCTitle: 'Riproduci nota di riferimento C4',
+      openResult: 'Riepilogo',
+      backDailyShort: 'Oggi',
+      backToDaily: n => `Torna alla sfida #${n}`,
+      backToDailyToast: n => `Tornato alla sfida #${n}`,
+      del: 'Cancella',
+      preview: 'Prova',
+      submit: 'Invia',
+      kbdHint: 'Tasti: A–K per C4–C5 · Spazio Ascolta · Backspace Cancella · Invio Invia',
+      practiceBadge: 'Pratica',
+      needFive: 'Suona tutte le 5 note prima di inviare!',
+      noNotesPreview: 'Suona prima qualche nota.',
+      copied: 'Risultato senza spoiler copiato!',
+      copyFail: 'Copia non riuscita. Seleziona il testo qui sopra.',
+      newPracticeToast: 'Nuova melodia pronta! Premi Ascolta.',
+      audioBlocked: 'Audio non disponibile. Controlla modalità silenziosa e volume.',
+      muteTip: 'iPhone / iPad: disattiva il tasto laterale silenzioso e alza il volume.',
+      muteTipClose: 'Chiudi avviso silenzioso',
+      winTitle: 'Orecchio perfetto!',
+      winSub: n => `Indovinato in ${n} / ${MAX_ATTEMPTS} tentativi`,
+      loseTitle: 'Quasi!',
+      loseSub: 'Ascolta la soluzione e prova un’altra melodia.',
+      replaySolved: 'Riascolta la melodia',
+      replayAnswer: 'Ascolta la risposta',
+      copyShare: 'Copia risultato',
+      nativeShare: 'Condividi',
+      randomPractice: 'Pratica casuale',
+      statPlayed: 'Giocate',
+      statWinRate: '% Vittorie',
+      statStreak: 'Serie',
+      statBest: 'Record',
+      ruleIntro: [['strong', 'Obiettivo.'], ' Ascolta la melodia di 5 note in Do maggiore (tasti bianchi C4–C5) e indovinala in 6 tentativi.'],
+      rule1: [['strong', '1. Ascolta prima.'], ' Tocca ', ['strong', 'Ascolta'], ' quante volte vuoi. Usa ', ['strong', 'C4'], ' come nota di riferimento.'],
+      rule2: [['strong', '2. Suona e invia.'], ' Usa il piano a 8 tasti (o ', ['strong', 'A–K'], ') poi premi ', ['strong', 'Invia'], ':'],
+      ruleGreen: [['strong', 'Verde'], ': nota giusta nel posto esatto.'],
+      ruleYellow: [['strong', 'Giallo'], ': nota presente, ma nel posto sbagliato.'],
+      ruleGray: [['strong', 'Grigio'], ': nota assente dalla melodia.'],
+      ruleTip: [['strong', 'Suggerimento.'], ' Tocca una riga inviata per riascoltarla. Controlla silenzioso e volume.'],
+      ruleAudioNote: [['strong', 'Privacy audio.'], ' I suoni sono sintetizzati offline nel browser, senza file esterni né audio silenzioso di mantenimento.'],
+      startPlay: 'Inizia ad ascoltare',
+      shareTagPractice: 'Pratica',
+      rowReplayLabel: n => `Riga ${n} — tocca per riascoltare`,
+      shareFail: 'Condivisione annullata o non disponibile.',
+      shareApp: 'Condividi EarWordle',
+      shareInvite: 'Riesci a indovinare a orecchio la melodia di 5 note di oggi? Gioca a EarWordle!',
+      linkCopied: 'Link copiato!',
+      errorTitle: 'Qualcosa è andato storto. Ricarica o reimposta le impostazioni.',
+      errorReload: 'Ricarica',
+      errorReset: 'Reimposta',
+      errorResetConfirm: 'Tocca di nuovo per confermare'
+    },
+    ru: {
+      pageTitle: 'EarWordle Угадай мелодию',
+      playDaily: 'Слушать',
+      playPractice: 'Слушать',
+      playing: 'Играет…',
+      stopPlaying: 'Стоп',
+      melodySub: 'До мажор · 5 нот · Без лимита повторов',
+      refC: 'Тон',
+      refCTitle: 'Сыграть опорную ноту C4',
+      openResult: 'Итоги',
+      backDailyShort: 'Сегодня',
+      backToDaily: n => `К загадке дня #${n}`,
+      backToDailyToast: n => `Возврат к загадке #${n}`,
+      del: 'Стереть',
+      preview: 'Проба',
+      submit: 'Готово',
+      kbdHint: 'Клавиши: A–K для C4–C5 · Пробел Слушать · Backspace Стереть · Enter Готово',
+      practiceBadge: 'Тренир.',
+      needFive: 'Сыграйте все 5 нот перед отправкой!',
+      noNotesPreview: 'Сначала сыграйте несколько нот.',
+      copied: 'Результат без спойлеров скопирован!',
+      copyFail: 'Не удалось скопировать. Выделите текст выше.',
+      newPracticeToast: 'Новая мелодия готова! Нажмите «Слушать».',
+      audioBlocked: 'Нет звука. Проверьте беззвучный режим и громкость.',
+      muteTip: 'iPhone / iPad: выключите боковой переключатель звука и прибавьте громкость.',
+      muteTipClose: 'Скрыть подсказку о звуке',
+      winTitle: 'Точно в ноты!',
+      winSub: n => `Угадано за ${n} / ${MAX_ATTEMPTS} попыток`,
+      loseTitle: 'Почти!',
+      loseSub: 'Послушайте ответ и попробуйте другую мелодию.',
+      replaySolved: 'Повторить мелодию',
+      replayAnswer: 'Послушать ответ',
+      copyShare: 'Копировать итог',
+      nativeShare: 'Поделиться',
+      randomPractice: 'Случайная мелодия',
+      statPlayed: 'Игр',
+      statWinRate: '% Побед',
+      statStreak: 'Серия',
+      statBest: 'Рекорд',
+      ruleIntro: [['strong', 'Цель.'], ' Прослушайте мелодию из 5 нот до мажора (белые клавиши C4–C5) и угадайте её за 6 попыток.'],
+      rule1: [['strong', '1. Сначала слушайте.'], ' Нажимайте ', ['strong', 'Слушать'], ' сколько угодно. Нота ', ['strong', 'C4'], ' служит ориентиром.'],
+      rule2: [['strong', '2. Сыграйте и отправьте.'], ' Используйте 8 клавиш пианино (или ', ['strong', 'A–K'], ') и нажмите ', ['strong', 'Готово'], ':'],
+      ruleGreen: [['strong', 'Зелёный'], ': верная нота на своём месте.'],
+      ruleYellow: [['strong', 'Жёлтый'], ': нота есть, но на другом месте.'],
+      ruleGray: [['strong', 'Серый'], ': этой ноты нет в мелодии.'],
+      ruleTip: [['strong', 'Совет.'], ' Нажмите на любую отправленную строку, чтобы переслушать её. Проверьте громкость.'],
+      ruleAudioNote: [['strong', 'Приватность звука.'], ' Звук синтезируется офлайн в браузере без внешних файлов и бесшумного удержания.'],
+      startPlay: 'Начать прослушивание',
+      shareTagPractice: 'Тренировка',
+      rowReplayLabel: n => `Строка ${n} — нажать для повтора`,
+      shareFail: 'Поделиться отменено или недоступно.',
+      shareApp: 'Поделиться EarWordle',
+      shareInvite: 'Сможете угадать сегодняшнюю мелодию из 5 нот на слух? Сыграйте в EarWordle!',
+      linkCopied: 'Ссылка скопирована!',
+      errorTitle: 'Произошла ошибка. Перезагрузите или сбросьте настройки.',
+      errorReload: 'Обновить',
+      errorReset: 'Сбросить',
+      errorResetConfirm: 'Нажмите ещё раз для сброса'
+    },
+    tr: {
+      pageTitle: 'EarWordle Melodi',
+      playDaily: 'Dinle',
+      playPractice: 'Dinle',
+      playing: 'Çalıyor…',
+      stopPlaying: 'Durdur',
+      melodySub: 'Do majör · 5 nota · Sınırsız tekrar',
+      refC: 'Ref',
+      refCTitle: 'C4 referans notasını çal',
+      openResult: 'Sonuç',
+      backDailyShort: 'Günlük',
+      backToDaily: n => `Günlük #${n} bulmacasına dön`,
+      backToDailyToast: n => `Günlük #${n} bulmacasına dönüldü`,
+      del: 'Sil',
+      preview: 'Dene',
+      submit: 'Gönder',
+      kbdHint: 'Tuşlar: C4–C5 için A–K · Boşluk Dinle · Backspace Sil · Enter Gönder',
+      practiceBadge: 'Alıştırma',
+      needFive: 'Göndermeden önce 5 notayı da çal!',
+      noNotesPreview: 'Önizlemek için önce birkaç nota çal.',
+      copied: 'Sürpriz bozmayan skor kopyalandı!',
+      copyFail: 'Kopyalanamadı. Yukarıdaki metni seçin.',
+      newPracticeToast: 'Yeni melodi hazır! Dinle tuşuna basın.',
+      audioBlocked: 'Ses yok. Sessiz anahtarını ve ses düzeyini kontrol edin.',
+      muteTip: 'iPhone / iPad: yan sessiz anahtarını kapatıp sesi açın.',
+      muteTipClose: 'Sessiz uyarısını kapat',
+      winTitle: 'Harika kulak!',
+      winSub: n => `${n} / ${MAX_ATTEMPTS} denemede bildin`,
+      loseTitle: 'Çok yaklaştın!',
+      loseSub: 'Doğru cevabı dinle ve yeni bir melodi dene.',
+      replaySolved: 'Çözülen melodiyi çal',
+      replayAnswer: 'Doğru cevabı dinle',
+      copyShare: 'Sonucu kopyala',
+      nativeShare: 'Paylaş',
+      randomPractice: 'Rastgele alıştırma',
+      statPlayed: 'Oynanan',
+      statWinRate: '% Başarı',
+      statStreak: 'Seri',
+      statBest: 'En iyi',
+      ruleIntro: [['strong', 'Amaç.'], ' 5 notalık Do majör melodiyi (beyaz tuşlar C4–C5) dinle ve 6 denemede bul.'],
+      rule1: [['strong', '1. Önce dinle.'], ' ', ['strong', 'Dinle'], ' tuşuna istediğin kadar bas. Gerekirse ', ['strong', 'C4'], ' referans sesini kullan.'],
+      rule2: [['strong', '2. Çal ve gönder.'], ' 8 tuşlu piyanoyu (veya ', ['strong', 'A–K'], ') kullanıp ', ['strong', 'Gönder'], 'e bas:'],
+      ruleGreen: [['strong', 'Yeşil'], ': doğru nota, doğru yer.'],
+      ruleYellow: [['strong', 'Sarı'], ': nota var ama yeri yanlış.'],
+      ruleGray: [['strong', 'Gri'], ': nota melodide yok.'],
+      ruleTip: [['strong', 'İpucu.'], ' Tekrar dinlemek için gönderilmiş satıra dokun. Sessiz modun kapalı olduğundan emin ol.'],
+      ruleAudioNote: [['strong', 'Ses gizliliği.'], ' Tüm sesler tarayıcıda çevrimdışı üretilir; harici ses dosyası veya sessiz koruma sesi yoktur.'],
+      startPlay: 'Dinlemeye başla',
+      shareTagPractice: 'Alıştırma',
+      rowReplayLabel: n => `${n}. satır — tekrar dinle`,
+      shareFail: 'Paylaşım iptal edildi veya kullanılamıyor.',
+      shareApp: 'EarWordle’ı paylaş',
+      shareInvite: 'Bugünün 5 notalık melodisini kulaktan bulabilir misin? EarWordle oyna!',
+      linkCopied: 'Bağlantı kopyalandı!',
+      errorTitle: 'Bir sorun oluştu. Yeniden yükleyin veya ayarları sıfırlayın.',
+      errorReload: 'Yeniden yükle',
+      errorReset: 'Ayarları sıfırla',
+      errorResetConfirm: 'Sıfırlamak için tekrar dokun'
+    },
+    ar: {
+      pageTitle: 'EarWordle خمن اللحن',
+      playDaily: 'استمع',
+      playPractice: 'استمع',
+      playing: 'جارٍ التشغيل…',
+      stopPlaying: 'إيقاف',
+      melodySub: 'سلم دو الكبير · 5 نغمات · إعادة بلا حدود',
+      refC: 'مرجع',
+      refCTitle: 'تشغيل نغمة C4 المرجعية',
+      openResult: 'النتائج',
+      backDailyShort: 'اليومي',
+      backToDaily: n => `العودة إلى لحن اليوم #${n}`,
+      backToDailyToast: n => `تم الرجوع إلى لحن اليوم #${n}`,
+      del: 'حذف',
+      preview: 'معاينة',
+      submit: 'إرسال',
+      kbdHint: 'المفاتيح: A–K للنغمات C4–C5 · مسافة استمع · Backspace حذف · Enter إرسال',
+      practiceBadge: 'تدريب',
+      needFive: 'اعزف النغمات الخمس كلها قبل الإرسال!',
+      noNotesPreview: 'اعزف بعض النغمات أولًا للمعاينة.',
+      copied: 'تم نسخ النتيجة بدون حرق!',
+      copyFail: 'فشل النسخ. يرجى تحديد النص أعلاه.',
+      newPracticeToast: 'لحن عشوائي جديد جاهز! اضغط استمع.',
+      audioBlocked: 'الصوت غير متاح. تحقّق من مفتاح الصامت ومستوى الصوت.',
+      muteTip: 'iPhone / iPad: أوقف زر الصامت الجانبي وارفع مستوى الصوت.',
+      muteTipClose: 'إخفاء تنبيه الصامت',
+      winTitle: 'أذن موسيقية رائعة!',
+      winSub: n => `تم الحل في ${n} / ${MAX_ATTEMPTS} محاولات`,
+      loseTitle: 'اقتربت جدًا!',
+      loseSub: 'استمع إلى الإجابة وجرّب لحنًا آخر.',
+      replaySolved: 'إعادة اللحن الصحيح',
+      replayAnswer: 'الاستماع إلى الإجابة',
+      copyShare: 'نسخ النتيجة',
+      nativeShare: 'مشاركة',
+      randomPractice: 'تدريب عشوائي',
+      statPlayed: 'لُعبت',
+      statWinRate: '% الفوز',
+      statStreak: 'التتابع',
+      statBest: 'الأفضل',
+      ruleIntro: [['strong', 'الهدف.'], ' استمع إلى لحن من 5 نغمات في سلم دو الكبير (المفاتيح البيضاء C4–C5) وخمّنه في 6 محاولات.'],
+      rule1: [['strong', '1. استمع أولًا.'], ' اضغط ', ['strong', 'استمع'], ' بلا حدود، واستخدم ', ['strong', 'C4'], ' كنغمة مرجعية.'],
+      rule2: [['strong', '2. اعزف وأرسل.'], ' استخدم مفاتيح البيانو الثمانية (أو ', ['strong', 'A–K'], ') ثم اضغط ', ['strong', 'إرسال'], ':'],
+      ruleGreen: [['strong', 'أخضر'], ': النغمة صحيحة وفي مكانها.'],
+      ruleYellow: [['strong', 'أصفر'], ': النغمة موجودة ولكن في موضع مختلف.'],
+      ruleGray: [['strong', 'رمادي'], ': النغمة ليست في اللحن.'],
+      ruleTip: [['strong', 'تلميح.'], ' اضغط أي صف مرسل لإعادة الاستماع إليه. تأكد أن الجهاز غير صامت.'],
+      ruleAudioNote: [['strong', 'خصوصية الصوت.'], ' تُولَّد جميع الأصوات دون اتصال داخل المتصفح دون ملفات خارجية أو صوت صامت لإبقاء التشغيل.'],
+      startPlay: 'ابدأ الاستماع',
+      shareTagPractice: 'تدريب',
+      rowReplayLabel: n => `الصف ${n} — اضغط لإعادة الاستماع`,
+      shareFail: 'تم إلغاء المشاركة أو أنها غير متاحة.',
+      shareApp: 'مشاركة EarWordle',
+      shareInvite: 'هل يمكنك تخمين لحن اليوم المكوّن من 5 نغمات سمعًا؟ العب EarWordle!',
+      linkCopied: 'تم نسخ الرابط!',
+      errorTitle: 'حدث خطأ غير متوقع. أعد التحميل أو أعد ضبط الإعدادات.',
+      errorReload: 'إعادة التحميل',
+      errorReset: 'إعادة الضبط',
+      errorResetConfirm: 'اضغط مجددًا لتأكيد إعادة الضبط'
+    },
+    hi: {
+      pageTitle: 'EarWordle धुन पहचानो',
+      playDaily: 'सुनें',
+      playPractice: 'सुनें',
+      playing: 'चल रहा है…',
+      stopPlaying: 'रोकें',
+      melodySub: 'C मेजर · 5 सुर · अनगिनत बार सुनें',
+      refC: 'संदर्भ',
+      refCTitle: 'C4 संदर्भ सुर बजाएँ',
+      openResult: 'परिणाम',
+      backDailyShort: 'आज का',
+      backToDaily: n => `आज की पहेली #${n} पर लौटें`,
+      backToDailyToast: n => `आज की पहेली #${n} पर लौट आए`,
+      del: 'मिटाएँ',
+      preview: 'सुनकर देखें',
+      submit: 'भेजें',
+      kbdHint: 'कुंजियाँ: C4–C5 के लिए A–K · Space सुनें · Backspace मिटाएँ · Enter भेजें',
+      practiceBadge: 'अभ्यास',
+      needFive: 'भेजने से पहले सभी 5 सुर बजाएँ!',
+      noNotesPreview: 'पहले कुछ सुर बजाएँ।',
+      copied: 'बिना स्पॉइलर परिणाम कॉपी हो गया!',
+      copyFail: 'कॉपी नहीं हुआ। ऊपर का टेक्स्ट चुनकर कॉपी करें।',
+      newPracticeToast: 'नई धुन तैयार है! सुनें दबाएँ।',
+      audioBlocked: 'आवाज़ नहीं आ रही। म्यूट स्विच और वॉल्यूम जाँचें।',
+      muteTip: 'iPhone / iPad: साइड साइलेंट स्विच बंद करें और वॉल्यूम बढ़ाएँ।',
+      muteTipClose: 'म्यूट सूचना बंद करें',
+      winTitle: 'बिलकुल सही!',
+      winSub: n => `${n} / ${MAX_ATTEMPTS} प्रयास में हल किया`,
+      loseTitle: 'बहुत करीब थे!',
+      loseSub: 'सही धुन सुनें और अगली धुन आज़माएँ।',
+      replaySolved: 'सही धुन दोबारा सुनें',
+      replayAnswer: 'सही उत्तर सुनें',
+      copyShare: 'परिणाम कॉपी करें',
+      nativeShare: 'शेयर',
+      randomPractice: 'नया अभ्यास',
+      statPlayed: 'खेले',
+      statWinRate: 'जीत %',
+      statStreak: 'लगातार',
+      statBest: 'सर्वश्रेष्ठ',
+      ruleIntro: [['strong', 'लक्ष्य।'], ' 5 सुरों की C मेजर धुन (सफ़ेद कुंजियाँ C4–C5) सुनें और 6 प्रयासों में पहचानें।'],
+      rule1: [['strong', '1. पहले सुनें।'], ' जितनी बार चाहें ', ['strong', 'सुनें'], ' दबाएँ। ज़रूरत हो तो ', ['strong', 'C4'], ' संदर्भ सुर लें।'],
+      rule2: [['strong', '2. बजाएँ और भेजें।'], ' 8 कुंजी वाले पियानो (या ', ['strong', 'A–K'], ') से बजाकर ', ['strong', 'भेजें'], ' दबाएँ:'],
+      ruleGreen: [['strong', 'हरा'], ': सही सुर, सही जगह।'],
+      ruleYellow: [['strong', 'पीला'], ': सुर धुन में है, पर जगह गलत है।'],
+      ruleGray: [['strong', 'धूसर'], ': यह सुर धुन में नहीं है।'],
+      ruleTip: [['strong', 'सुझाव।'], ' किसी भी भेजी गई पंक्ति पर टैप करके दोबारा सुनें। वॉल्यूम चालू रखें।'],
+      ruleAudioNote: [['strong', 'ऑडियो गोपनीयता।'], ' सभी सुर ब्राउज़र में ऑफ़लाइन बनते हैं — कोई बाहरी ऑडियो फ़ाइल या साइलेंट कीप-अलाइव नहीं।'],
+      startPlay: 'सुनना शुरू करें',
+      shareTagPractice: 'अभ्यास',
+      rowReplayLabel: n => `पंक्ति ${n} — दोबारा सुनने के लिए टैप करें`,
+      shareFail: 'शेयर रद्द हुआ या उपलब्ध नहीं है।',
+      shareApp: 'EarWordle शेयर करें',
+      shareInvite: 'क्या आप आज की 5 सुरों की धुन सुनकर पहचान सकते हैं? EarWordle खेलें!',
+      linkCopied: 'लिंक कॉपी हो गया!',
+      errorTitle: 'कुछ गड़बड़ हो गई। रीलोड करें या सेटिंग्स रीसेट करें।',
+      errorReload: 'रीलोड करें',
+      errorReset: 'सेटिंग्स रीसेट',
+      errorResetConfirm: 'पुष्टि के लिए फिर दबाएँ'
+    },
+    bn: {
+      pageTitle: 'EarWordle সুর চেনা',
+      playDaily: 'শুনুন',
+      playPractice: 'শুনুন',
+      playing: 'চলছে…',
+      stopPlaying: 'থামুন',
+      melodySub: 'C মেজর · ৫টি সুর · যতবার খুশি শুনুন',
+      refC: 'রেফ',
+      refCTitle: 'C4 রেফারেন্স সুর বাজান',
+      openResult: 'ফলাফল',
+      backDailyShort: 'আজকের',
+      backToDaily: n => `আজকের পাজল #${n}-এ ফিরুন`,
+      backToDailyToast: n => `আজকের পাজল #${n}-এ ফিরেছেন`,
+      del: 'মুছুন',
+      preview: 'প্রিভিউ',
+      submit: 'জমা দিন',
+      kbdHint: 'কী: C4–C5 এর জন্য A–K · Space শুনুন · Backspace মুছুন · Enter জমা',
+      practiceBadge: 'অনুশীলন',
+      needFive: 'জমা দেওয়ার আগে ৫টি সুর বাজান!',
+      noNotesPreview: 'প্রথমে কয়েকটি সুর বাজান।',
+      copied: 'স্পয়লার ছাড়া ফলাফল কপি হয়েছে!',
+      copyFail: 'কপি হয়নি। উপরের লেখা নির্বাচন করুন।',
+      newPracticeToast: 'নতুন সুর তৈরি! শুনুন চাপুন।',
+      audioBlocked: 'শব্দ শোনা যাচ্ছে না। মিউট সুইচ ও ভলিউম দেখুন।',
+      muteTip: 'iPhone / iPad: পাশের সাইলেন্ট সুইচ বন্ধ করুন ও ভলিউম বাড়ান।',
+      muteTipClose: 'মিউট নির্দেশনা বন্ধ করুন',
+      winTitle: 'দারুণ শুনেছেন!',
+      winSub: n => `${n} / ${MAX_ATTEMPTS} চেষ্টায় সঠিক হয়েছে`,
+      loseTitle: 'খুব কাছাকাছি!',
+      loseSub: 'সঠিক সুর শুনে নতুন একটি সুর চেষ্টা করুন।',
+      replaySolved: 'সঠিক সুর আবার শুনুন',
+      replayAnswer: 'উত্তরের সুর শুনুন',
+      copyShare: 'ফলাফল কপি করুন',
+      nativeShare: 'শেয়ার',
+      randomPractice: 'নতুন অনুশীলন',
+      statPlayed: 'খেলা',
+      statWinRate: 'জয় %',
+      statStreak: 'টানা',
+      statBest: 'সেরা',
+      ruleIntro: [['strong', 'লক্ষ্য।'], ' ৫টি সুরের C মেজর মেলোডি (সাদা কী C4–C5) শুনে ৬ চেষ্টায় অনুমান করুন।'],
+      rule1: [['strong', '১. আগে শুনুন।'], ' যতবার খুশি ', ['strong', 'শুনুন'], ' চাপুন। প্রয়োজনে ', ['strong', 'C4'], ' রেফারেন্স সুর ব্যবহার করুন।'],
+      rule2: [['strong', '২. বাজিয়ে জমা দিন।'], ' ৮-কী পিয়ানো (বা ', ['strong', 'A–K'], ') ব্যবহার করে ', ['strong', 'জমা দিন'], ' চাপুন:'],
+      ruleGreen: [['strong', 'সবুজ'], ': সঠিক সুর, সঠিক জায়গা।'],
+      ruleYellow: [['strong', 'হলুদ'], ': সুরটি আছে, কিন্তু জায়গা ভুল।'],
+      ruleGray: [['strong', 'ধূসর'], ': সুরটি মেলোডিতে নেই।'],
+      ruleTip: [['strong', 'টিপস।'], ' জমা দেওয়া যেকোনো সারিতে ট্যাপ করে আবার শুনুন। ডিভাইস আনমিউট রাখুন।'],
+      ruleAudioNote: [['strong', 'অডিও গোপনীয়তা।'], ' সব শব্দ ব্রাউজারে অফলাইনে তৈরি হয়; কোনো বাহ্যিক অডিও বা নীরব কিপ-অ্যালাইভ নেই।'],
+      startPlay: 'শোনা শুরু করুন',
+      shareTagPractice: 'অনুশীলন',
+      rowReplayLabel: n => `সারি ${n} — আবার শুনতে ট্যাপ করুন`,
+      shareFail: 'শেয়ার বাতিল বা অনুপলব্ধ।',
+      shareApp: 'EarWordle শেয়ার করুন',
+      shareInvite: 'আজকের ৫টি সুরের মেলোডি কি শুনে ধরতে পারবেন? EarWordle খেলুন!',
+      linkCopied: 'লিঙ্ক কপি হয়েছে!',
+      errorTitle: 'একটি সমস্যা হয়েছে। রিলোড করুন বা সেটিংস রিসেট করুন।',
+      errorReload: 'রিলোড',
+      errorReset: 'সেটিংস রিসেট',
+      errorResetConfirm: 'নিশ্চিত করতে আবার চাপুন'
+    },
+    id: {
+      pageTitle: 'EarWordle Tebak Melodi',
+      playDaily: 'Dengar',
+      playPractice: 'Dengar',
+      playing: 'Memutar…',
+      stopPlaying: 'Berhenti',
+      melodySub: 'C mayor · 5 nada · Putar tanpa batas',
+      refC: 'Ref',
+      refCTitle: 'Putar nada acuan C4',
+      openResult: 'Hasil',
+      backDailyShort: 'Harian',
+      backToDaily: n => `Kembali ke Harian #${n}`,
+      backToDailyToast: n => `Kembali ke Harian #${n}`,
+      del: 'Hapus',
+      preview: 'Coba',
+      submit: 'Kirim',
+      kbdHint: 'Tombol: A–K untuk C4–C5 · Spasi Dengar · Backspace Hapus · Enter Kirim',
+      practiceBadge: 'Latihan',
+      needFive: 'Mainkan semua 5 nada sebelum mengirim!',
+      noNotesPreview: 'Mainkan beberapa nada dulu.',
+      copied: 'Hasil tanpa spoiler disalin!',
+      copyFail: 'Gagal menyalin. Pilih teks di atas.',
+      newPracticeToast: 'Melodi acak baru siap! Tekan Dengar.',
+      audioBlocked: 'Suara tidak tersedia. Cek tombol senyap dan volume.',
+      muteTip: 'iPhone / iPad: matikan sakelar senyap samping dan naikkan volume.',
+      muteTipClose: 'Tutup pengingat senyap',
+      winTitle: 'Pendengaran tajam!',
+      winSub: n => `Terjawab dalam ${n} / ${MAX_ATTEMPTS} percobaan`,
+      loseTitle: 'Hampir benar!',
+      loseSub: 'Dengarkan jawabannya lalu coba melodi lain.',
+      replaySolved: 'Putar ulang melodi',
+      replayAnswer: 'Dengarkan jawaban',
+      copyShare: 'Salin hasil',
+      nativeShare: 'Bagikan',
+      randomPractice: 'Latihan acak',
+      statPlayed: 'Main',
+      statWinRate: '% Menang',
+      statStreak: 'Beruntun',
+      statBest: 'Terbaik',
+      ruleIntro: [['strong', 'Tujuan.'], ' Dengarkan melodi 5 nada C mayor (tuts putih C4–C5) dan tebak dalam 6 percobaan.'],
+      rule1: [['strong', '1. Dengarkan dulu.'], ' Ketuk ', ['strong', 'Dengar'], ' sesuka hati. Gunakan ', ['strong', 'C4'], ' sebagai nada acuan.'],
+      rule2: [['strong', '2. Mainkan & kirim.'], ' Ketuk 8 tuts piano (atau tombol ', ['strong', 'A–K'], '), lalu tekan ', ['strong', 'Kirim'], ':'],
+      ruleGreen: [['strong', 'Hijau'], ': nada benar di posisi tepat.'],
+      ruleYellow: [['strong', 'Kuning'], ': nada ada di melodi, posisi salah.'],
+      ruleGray: [['strong', 'Abu-abu'], ': nada tidak ada di melodi.'],
+      ruleTip: [['strong', 'Tips.'], ' Ketuk baris yang sudah dikirim untuk memutar ulang. Pastikan perangkat tidak senyap.'],
+      ruleAudioNote: [['strong', 'Privasi audio.'], ' Semua suara disintesis luring di peramban tanpa berkas audio luar atau audio senyap penjaga.'],
+      startPlay: 'Mulai mendengar',
+      shareTagPractice: 'Latihan',
+      rowReplayLabel: n => `Baris ${n} — ketuk untuk putar ulang`,
+      shareFail: 'Berbagi dibatalkan atau tidak tersedia.',
+      shareApp: 'Bagikan EarWordle',
+      shareInvite: 'Bisa menebak melodi 5 nada hari ini lewat pendengaran? Mainkan EarWordle!',
+      linkCopied: 'Tautan disalin!',
+      errorTitle: 'Terjadi kesalahan. Muat ulang atau atur ulang setelan lokal.',
+      errorReload: 'Muat ulang',
+      errorReset: 'Atur ulang',
+      errorResetConfirm: 'Ketuk lagi untuk konfirmasi'
+    },
+    vi: {
+      pageTitle: 'EarWordle Đoán Giai Điệu',
+      playDaily: 'Nghe',
+      playPractice: 'Nghe',
+      playing: 'Đang phát…',
+      stopPlaying: 'Dừng',
+      melodySub: 'Đô trưởng · 5 nốt · Nghe lại thoải mái',
+      refC: 'Chuẩn',
+      refCTitle: 'Phát nốt chuẩn C4',
+      openResult: 'Kết quả',
+      backDailyShort: 'Hôm nay',
+      backToDaily: n => `Quay lại câu đố #${n}`,
+      backToDailyToast: n => `Đã quay lại câu đố #${n}`,
+      del: 'Xóa',
+      preview: 'Nghe thử',
+      submit: 'Gửi',
+      kbdHint: 'Phím: A–K cho C4–C5 · Space Nghe · Backspace Xóa · Enter Gửi',
+      practiceBadge: 'Luyện tập',
+      needFive: 'Hãy đánh đủ 5 nốt trước khi gửi!',
+      noNotesPreview: 'Hãy đánh vài nốt trước khi nghe thử.',
+      copied: 'Đã chép kết quả không lộ đáp án!',
+      copyFail: 'Không thể sao chép. Hãy chọn văn bản bên trên.',
+      newPracticeToast: 'Đã có giai điệu mới! Nhấn Nghe.',
+      audioBlocked: 'Không phát được âm thanh. Kiểm tra nút im lặng và âm lượng.',
+      muteTip: 'iPhone / iPad: tắt công tắc im lặng bên hông và tăng âm lượng.',
+      muteTipClose: 'Ẩn nhắc im lặng',
+      winTitle: 'Cảm âm tuyệt vời!',
+      winSub: n => `Đoán đúng sau ${n} / ${MAX_ATTEMPTS} lượt`,
+      loseTitle: 'Suýt nữa thôi!',
+      loseSub: 'Nghe lại đáp án rồi thử giai điệu khác nhé.',
+      replaySolved: 'Phát lại giai điệu đúng',
+      replayAnswer: 'Nghe đáp án đúng',
+      copyShare: 'Sao chép kết quả',
+      nativeShare: 'Chia sẻ',
+      randomPractice: 'Luyện ngẫu nhiên',
+      statPlayed: 'Đã chơi',
+      statWinRate: '% Thắng',
+      statStreak: 'Chuỗi',
+      statBest: 'Cao nhất',
+      ruleIntro: [['strong', 'Mục tiêu.'], ' Nghe giai điệu 5 nốt Đô trưởng (phím trắng C4–C5) và đoán trong 6 lượt.'],
+      rule1: [['strong', '1. Nghe trước.'], ' Nhấn ', ['strong', 'Nghe'], ' bao nhiêu lần tùy thích. Dùng ', ['strong', 'C4'], ' làm nốt chuẩn.'],
+      rule2: [['strong', '2. Đánh & gửi.'], ' Dùng 8 phím đàn điện (hoặc phím ', ['strong', 'A–K'], '), rồi nhấn ', ['strong', 'Gửi'], ':'],
+      ruleGreen: [['strong', 'Xanh lá'], ': đúng nốt, đúng vị trí.'],
+      ruleYellow: [['strong', 'Vàng'], ': có nốt này nhưng sai vị trí.'],
+      ruleGray: [['strong', 'Xám'], ': không có nốt này trong giai điệu.'],
+      ruleTip: [['strong', 'Mẹo.'], ' Chạm vào bất kỳ hàng đã gửi để nghe lại. Đảm bảo thiết bị không ở chế độ im lặng.'],
+      ruleAudioNote: [['strong', 'Quyền riêng tư âm thanh.'], ' Mọi âm thanh được tổng hợp ngoại tuyến ngay trên trình duyệt, không tệp ngoài và không âm thanh im lặng giữ thức.'],
+      startPlay: 'Bắt đầu nghe',
+      shareTagPractice: 'Luyện tập',
+      rowReplayLabel: n => `Hàng ${n} — chạm để nghe lại`,
+      shareFail: 'Đã hủy chia sẻ hoặc không khả dụng.',
+      shareApp: 'Chia sẻ EarWordle',
+      shareInvite: 'Bạn có thể nghe và đoán giai điệu 5 nốt hôm nay không? Chơi EarWordle!',
+      linkCopied: 'Đã sao chép liên kết!',
+      errorTitle: 'Đã xảy ra lỗi. Tải lại hoặc đặt lại cài đặt cục bộ.',
+      errorReload: 'Tải lại',
+      errorReset: 'Đặt lại',
+      errorResetConfirm: 'Chạm lại để xác nhận'
+    },
+    th: {
+      pageTitle: 'EarWordle ทายทำนอง',
+      playDaily: 'ฟัง',
+      playPractice: 'ฟัง',
+      playing: 'กำลังเล่น…',
+      stopPlaying: 'หยุด',
+      melodySub: 'C เมเจอร์ · 5 โน้ต · ฟังซ้ำได้ไม่จำกัด',
+      refC: 'อ้างอิง',
+      refCTitle: 'เล่นโน้ตอ้างอิง C4',
+      openResult: 'สรุปผล',
+      backDailyShort: 'รายวัน',
+      backToDaily: n => `กลับไปโจทย์วันนี้ #${n}`,
+      backToDailyToast: n => `กลับสู่โจทย์วันนี้ #${n} แล้ว`,
+      del: 'ลบ',
+      preview: 'ลองฟัง',
+      submit: 'ส่ง',
+      kbdHint: 'คีย์: A–K สำหรับ C4–C5 · Space ฟัง · Backspace ลบ · Enter ส่ง',
+      practiceBadge: 'ฝึกซ้อม',
+      needFive: 'กรุณากดให้ครบ 5 โน้ตก่อนส่ง!',
+      noNotesPreview: 'กดโน้ตสักหน่อยก่อนลองฟัง',
+      copied: 'คัดลอกผลแบบไม่สปอยล์แล้ว!',
+      copyFail: 'คัดลอกไม่สำเร็จ กรุณาเลือกข้อความด้านบน',
+      newPracticeToast: 'โจทย์ใหม่พร้อมแล้ว! กดปุ่มฟังเลย',
+      audioBlocked: 'ไม่มีเสียง กรุณาตรวจสอบปุ่มปิดเสียงและระดับเสียง',
+      muteTip: 'iPhone / iPad: ปิดสวิตช์ปิดเสียงด้านข้างแล้วเพิ่มเสียง',
+      muteTipClose: 'ปิดคำเตือนเสียงเงียบ',
+      winTitle: 'หูแม่นมาก!',
+      winSub: n => `ทายถูกใน ${n} / ${MAX_ATTEMPTS} ครั้ง`,
+      loseTitle: 'เกือบแล้ว!',
+      loseSub: 'ฟังเฉลยแล้วลองทายทำนองใหม่ดูนะ',
+      replaySolved: 'เล่นทำนองที่ทายถูกอีกครั้ง',
+      replayAnswer: 'ฟังทำนองเฉลย',
+      copyShare: 'คัดลอกผลลัพธ์',
+      nativeShare: 'แชร์',
+      randomPractice: 'สุ่มฝึกซ้อม',
+      statPlayed: 'เล่นแล้ว',
+      statWinRate: '% ชนะ',
+      statStreak: 'ต่อเนื่อง',
+      statBest: 'ดีที่สุด',
+      ruleIntro: [['strong', 'เป้าหมาย'], ' ฟังทำนอง 5 โน้ตคีย์ C เมเจอร์ (คีย์ขาว C4–C5) และทายให้ถูกใน 6 ครั้ง'],
+      rule1: [['strong', '1. ฟังก่อน'], ' กด ', ['strong', 'ฟัง'], ' ซ้ำได้ไม่จำกัด ใช้ ', ['strong', 'C4'], ' เป็นโน้ตอ้างอิงได้'],
+      rule2: [['strong', '2. เล่นแล้วส่ง'], ' กดคีย์เปียโน 8 คีย์ (หรือปุ่ม ', ['strong', 'A–K'], ') แล้วกด ', ['strong', 'ส่ง'], ':'],
+      ruleGreen: [['strong', 'สีเขียว'], ': โน้ตถูกและตรงตำแหน่ง'],
+      ruleYellow: [['strong', 'สีเหลือง'], ': มีโน้ตนี้แต่ผิดตำแหน่ง'],
+      ruleGray: [['strong', 'สีเทา'], ': ไม่มีโน้ตนี้ในทำนอง'],
+      ruleTip: [['strong', 'เคล็ดลับ'], ' แตะแถวที่ส่งแล้วเพื่อฟังซ้ำได้ อย่าลืมปิดโหมดเงียบและเพิ่มเสียง'],
+      ruleAudioNote: [['strong', 'ความเป็นส่วนตัวของเสียง'], ' เสียงทั้งหมดสังเคราะห์ออฟไลน์ในเบราว์เซอร์ ไม่มีไฟล์เสียงภายนอกและไม่ใช้เสียงเงียบกันพักเครื่อง'],
+      startPlay: 'เริ่มฟังเสียง',
+      shareTagPractice: 'ฝึกซ้อม',
+      rowReplayLabel: n => `แถวที่ ${n} — แตะเพื่อฟังซ้ำ`,
+      shareFail: 'ยกเลิกการแชร์หรือไม่พร้อมใช้งาน',
+      shareApp: 'แชร์ EarWordle',
+      shareInvite: 'คุณทายทำนอง 5 โน้ตวันนี้จากเสียงได้ไหม? มาเล่น EarWordle กัน!',
+      linkCopied: 'คัดลอกลิงก์แล้ว!',
+      errorTitle: 'เกิดข้อผิดพลาด ลองโหลดใหม่หรือรีเซ็ตการตั้งค่า',
+      errorReload: 'โหลดใหม่',
+      errorReset: 'รีเซ็ตการตั้งค่า',
+      errorResetConfirm: 'แตะอีกครั้งเพื่อยืนยัน'
+    }
+  };
+
+  function getGameText(langCode) {
+    return GAME_TEXT[langCode] || GAME_TEXT.en;
+  }
+
+  function setRichText(node, parts) {
+    node.replaceChildren();
+    for (const part of parts) {
+      if (Array.isArray(part)) {
+        const elTag = document.createElement(part[0]);
+        elTag.textContent = part[1];
+        node.append(elTag);
+      } else {
+        node.append(part);
+      }
+    }
+  }
+
+  /* ========================
+     3. Pure-JS WebAudio Electric Piano (zero silent keep-alive audio)
+     ======================== */
+  class ElectricPiano {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.reverbSend = null;
+      this.timers = [];
+    }
+
+    ensureContext() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        try {
+          this.ctx = new AudioCtx();
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.knee.value = 18;
+          comp.ratio.value = 4;
+
+          this.master = this.ctx.createGain();
+          this.master.gain.value = 0.72;
+
+          const delay = this.ctx.createDelay(0.5);
+          delay.delayTime.value = 0.16;
+          const feedback = this.ctx.createGain();
+          feedback.gain.value = 0.22;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 2100;
+          const wet = this.ctx.createGain();
+          wet.gain.value = 0.24;
+
+          this.reverbSend = this.ctx.createGain();
+          this.reverbSend.gain.value = 1;
+
+          this.master.connect(comp);
+          comp.connect(this.ctx.destination);
+
+          this.reverbSend.connect(delay);
+          delay.connect(filter);
+          filter.connect(feedback);
+          feedback.connect(delay);
+          filter.connect(wet);
+          wet.connect(comp);
+        } catch {
+          return null;
+        }
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {
+          if (typeof this.onError === 'function') this.onError();
+        });
+      }
+      return this.ctx;
+    }
+
+    playNote(noteId, duration = 0.72, velocity = 0.9) {
+      const note = NOTE_MAP[noteId];
+      if (!note) return false;
+      const ctx = this.ensureContext();
+      if (!ctx) {
+        if (typeof this.onError === 'function') this.onError();
+        return false;
+      }
+
+      const now = ctx.currentTime;
+      const freq = note.freq;
+
+      const osc1 = ctx.createOscillator();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, now);
+
+      const osc2 = ctx.createOscillator();
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(freq * 2, now);
+
+      const osc3 = ctx.createOscillator();
+      osc3.type = 'sine';
+      osc3.frequency.setValueAtTime(freq * 3, now);
+
+      const g1 = ctx.createGain();
+      const g2 = ctx.createGain();
+      const g3 = ctx.createGain();
+      const bus = ctx.createGain();
+
+      g1.gain.setValueAtTime(0.0001, now);
+      g1.gain.linearRampToValueAtTime(0.55 * velocity, now + 0.008);
+      g1.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+      g2.gain.setValueAtTime(0.0001, now);
+      g2.gain.linearRampToValueAtTime(0.14 * velocity, now + 0.006);
+      g2.gain.exponentialRampToValueAtTime(0.0008, now + duration * 0.55);
+
+      g3.gain.setValueAtTime(0.0001, now);
+      g3.gain.linearRampToValueAtTime(0.09 * velocity, now + 0.004);
+      g3.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
+
+      osc1.connect(g1);
+      osc2.connect(g2);
+      osc3.connect(g3);
+      g1.connect(bus);
+      g2.connect(bus);
+      g3.connect(bus);
+      bus.connect(this.master);
+      bus.connect(this.reverbSend);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc3.start(now);
+
+      const stopAt = now + duration + 0.05;
+      osc1.stop(stopAt);
+      osc2.stop(stopAt);
+      osc3.stop(stopAt);
+      return true;
+    }
+
+    stopAll() {
+      while (this.timers.length) {
+        clearTimeout(this.timers.pop());
+      }
+    }
+
+    playSequence(noteIds, stepMs = 360, onStep = null, onDone = null) {
+      this.stopAll();
+      this.ensureContext();
+      noteIds.forEach((id, idx) => {
+        const t = setTimeout(() => {
+          this.playNote(id, 0.78, 0.92);
+          if (onStep) onStep(idx, id);
+        }, idx * stepMs);
+        this.timers.push(t);
+      });
+      const end = setTimeout(() => {
+        if (onDone) onDone();
+      }, noteIds.length * stepMs + 220);
+      this.timers.push(end);
+    }
+
+    playVictoryChime() {
+      const chime = ['C4', 'E4', 'G4', 'C5'];
+      chime.forEach((id, idx) => {
+        const t = setTimeout(() => this.playNote(id, 0.88, 0.62), idx * 90);
+        this.timers.push(t);
+      });
+    }
+  }
+
+  const synth = new ElectricPiano();
+
+  /* ========================
+     4. Daily Puzzle & Wordle Scoring
+     ======================== */
+  function getDailyInfo() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const dateKey = `${y}-${m}-${d}`;
+
+    // Launch epoch: 2026-12-25 = #001
+    const epoch = new Date(2026, 11, 25);
+    const todayMidnight = new Date(y, now.getMonth(), now.getDate());
+    let diffDays = Math.floor((todayMidnight - epoch) / 86400000) + 1;
+    if (diffDays < 1) {
+      diffDays = ((Math.abs(diffDays) % DAILY_ORDER.length) + 1);
+    }
+
+    const orderIdx = (diffDays - 1) % DAILY_ORDER.length;
+    const poolIdx = DAILY_ORDER[orderIdx];
+    return {
+      dateKey,
+      puzzleNum: String(diffDays).padStart(3, '0'),
+      melody: [...MELODY_POOL[poolIdx]]
+    };
+  }
+
+  function evaluateGuess(guess, target) {
+    const result = Array(MELODY_LEN).fill('absent');
+    const remaining = {};
+
+    for (let i = 0; i < MELODY_LEN; i++) {
+      if (guess[i] === target[i]) {
+        result[i] = 'correct';
+      } else {
+        remaining[target[i]] = (remaining[target[i]] || 0) + 1;
+      }
+    }
+
+    for (let i = 0; i < MELODY_LEN; i++) {
+      if (result[i] === 'correct') continue;
+      const note = guess[i];
+      if (remaining[note] > 0) {
+        result[i] = 'present';
+        remaining[note]--;
+      }
+    }
+    return result;
+  }
+
+  /* ========================
+     5. State & Storage Keys
+     ======================== */
+  const daily = getDailyInfo();
+  const LANG_KEY = 'ear-wordle:lang';
+  const DAILY_KEY = `ear-wordle:daily:${daily.dateKey}`;
+  const STATS_KEY = 'ear-wordle:stats:v1';
+  const MUTE_TIP_KEY = 'ear-wordle:mute-tip-dismissed';
+  const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let lastAudioWarnAt = 0;
+
+  let currentLang = 'en';
+  let mode = 'daily'; // 'daily' | 'practice'
+  let targetMelody = [...daily.melody];
+  let guesses = [];
+  let evaluations = [];
+  let currentGuess = [];
+  let gameStatus = 'playing'; // 'playing' | 'won' | 'lost'
+  let isAnimating = false;
+  let isPlayingTarget = false;
+  let practiceCounter = 0;
+  let flipTimers = [];
+
+  // Exposed for site.js update guard
+  window.earWordleCanUpdate = () => currentGuess.length === 0 && !isAnimating;
+
+  /* ========================
+     6. DOM Cache
+     ======================== */
+  const el = {
+    version: document.getElementById('version'),
+    vinylIcon: document.getElementById('vinylIcon'),
+    puzzleBadge: document.getElementById('puzzleBadge'),
+    language: document.getElementById('language'),
+    shareAppBtn: document.getElementById('shareAppBtn'),
+    helpBtn: document.getElementById('help'),
+    playTargetBtn: document.getElementById('playTargetBtn'),
+    playIcon: document.getElementById('playIcon'),
+    playBtnText: document.getElementById('playBtnText'),
+    melodyDots: Array.from(document.querySelectorAll('#melodyDots .melody-dot')),
+    melodySub: document.getElementById('melodySub'),
+    openResultBtn: document.getElementById('openResultBtn'),
+    openResultText: document.getElementById('openResultText'),
+    backDailyStripBtn: document.getElementById('backDailyStripBtn'),
+    backDailyStripText: document.getElementById('backDailyStripText'),
+    refCBtn: document.getElementById('refCBtn'),
+    refCLabel: document.getElementById('refCLabel'),
+    muteTip: document.getElementById('muteTip'),
+    muteTipText: document.getElementById('muteTipText'),
+    muteTipClose: document.getElementById('muteTipClose'),
+    board: document.getElementById('board'),
+    deleteBtn: document.getElementById('deleteBtn'),
+    deleteText: document.getElementById('deleteText'),
+    previewBtn: document.getElementById('previewBtn'),
+    previewText: document.getElementById('previewText'),
+    submitBtn: document.getElementById('submitBtn'),
+    submitText: document.getElementById('submitText'),
+    pianoKeys: document.getElementById('pianoKeys'),
+    kbdHint: document.getElementById('kbdHint'),
+    toast: document.getElementById('toast'),
+    resultDialog: document.getElementById('resultDialog'),
+    closeResultModal: document.getElementById('closeResultModal'),
+    resultTitle: document.getElementById('resultTitle'),
+    resultSub: document.getElementById('resultSub'),
+    answerStrip: document.getElementById('answerStrip'),
+    statsRow: document.getElementById('statsRow'),
+    statPlayed: document.getElementById('statPlayed'),
+    statWinRate: document.getElementById('statWinRate'),
+    statStreak: document.getElementById('statStreak'),
+    statMaxStreak: document.getElementById('statMaxStreak'),
+    statPlayedLabel: document.getElementById('statPlayedLabel'),
+    statWinRateLabel: document.getElementById('statWinRateLabel'),
+    statStreakLabel: document.getElementById('statStreakLabel'),
+    statMaxStreakLabel: document.getElementById('statMaxStreakLabel'),
+    emojiPreview: document.getElementById('emojiPreview'),
+    replaySolvedBtn: document.getElementById('replaySolvedBtn'),
+    replaySolvedText: document.getElementById('replaySolvedText'),
+    copyShareBtn: document.getElementById('copyShareBtn'),
+    copyShareText: document.getElementById('copyShareText'),
+    nativeShareBtn: document.getElementById('nativeShareBtn'),
+    nativeShareText: document.getElementById('nativeShareText'),
+    randomPracticeBtn: document.getElementById('randomPracticeBtn'),
+    randomPracticeText: document.getElementById('randomPracticeText'),
+    backToDailyBtn: document.getElementById('backToDailyBtn'),
+    backToDailyText: document.getElementById('backToDailyText'),
+    helpDialog: document.getElementById('helpDialog'),
+    closeHelpBtn: document.getElementById('close'),
+    ruleIntro: document.getElementById('ruleIntro'),
+    ruleStep1: document.getElementById('ruleStep1'),
+    ruleStep2: document.getElementById('ruleStep2'),
+    ruleGreen: document.getElementById('ruleGreen'),
+    ruleYellow: document.getElementById('ruleYellow'),
+    ruleGray: document.getElementById('ruleGray'),
+    ruleTip: document.getElementById('ruleTip'),
+    ruleAudioNote: document.getElementById('ruleAudioNote'),
+    startPlayBtn: document.getElementById('startPlayBtn'),
+    moreApps: document.getElementById('moreApps')
+  };
+
+  let toastTimer = null;
+  let toastHideTimer = null;
+  function showToast(msg, duration = 1800) {
+    el.toast.textContent = msg;
+    clearTimeout(toastTimer);
+    clearTimeout(toastHideTimer);
+    try {
+      if (typeof el.toast.showPopover === 'function' && !el.toast.matches(':popover-open')) {
+        el.toast.showPopover();
+      }
+    } catch { /* fallback to regular fixed positioning */ }
+    el.toast.classList.add('show');
+    toastTimer = setTimeout(() => {
+      el.toast.classList.remove('show');
+      toastHideTimer = setTimeout(() => {
+        try {
+          if (typeof el.toast.hidePopover === 'function' && el.toast.matches(':popover-open')) {
+            el.toast.hidePopover();
+          }
+        } catch { /* ignore */ }
+      }, 220);
+    }, duration);
+  }
+
+  synth.onError = () => {
+    const now = Date.now();
+    if (now - lastAudioWarnAt < 4000) return;
+    lastAudioWarnAt = now;
+    showToast(getGameText(currentLang).audioBlocked, 2600);
+  };
+
+  function isMuteTipDismissed() {
+    return storageGet(MUTE_TIP_KEY) === '1';
+  }
+
+  function updateMuteTipVisibility() {
+    if (!el.muteTip) return;
+    el.muteTip.hidden = !isIOSDevice || isMuteTipDismissed();
+  }
+
+  /* ========================
+     7. Language Handling (webapp-kit 18-locale rules)
+     ======================== */
+  function readSavedLang() {
+    const value = storageGet(LANG_KEY);
+    return value && Object.hasOwn(messages, value) ? value : null;
+  }
+
+  function resolveInitialLang() {
+    const query = new URLSearchParams(location.search).get('lang');
+    const matchedQuery = matchLanguage(query);
+    if (matchedQuery) return matchedQuery;
+    const saved = readSavedLang();
+    if (saved) return saved;
+    return detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function populateLanguageSelect() {
+    el.language.replaceChildren();
+    const autoOpt = document.createElement('option');
+    autoOpt.value = 'auto';
+    el.language.append(autoOpt);
+
+    for (const [code, pack] of Object.entries(messages)) {
+      const opt = document.createElement('option');
+      opt.value = code;
+      opt.textContent = pack.name;
+      el.language.append(opt);
+    }
+
+    const saved = readSavedLang();
+    el.language.value = saved || 'auto';
+  }
+
+  function applyLanguage(code) {
+    currentLang = Object.hasOwn(messages, code) ? code : 'en';
+    const base = messages[currentLang];
+    const gt = getGameText(currentLang);
+
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+    document.title = gt.pageTitle;
+    const appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (appleTitle) appleTitle.setAttribute('content', gt.pageTitle);
+
+    el.language.options[0].textContent = base.auto;
+    el.language.setAttribute('aria-label', base.language);
+    if (el.shareAppBtn) {
+      el.shareAppBtn.setAttribute('aria-label', gt.shareApp);
+      el.shareAppBtn.title = gt.shareApp;
+    }
+    el.helpBtn.setAttribute('aria-label', base.help);
+    el.closeHelpBtn.setAttribute('aria-label', base.close);
+    el.closeResultModal.setAttribute('aria-label', base.close);
+
+    document.querySelectorAll('[data-text]').forEach(node => {
+      const key = node.dataset.text;
+      if (base[key]) node.textContent = base[key];
+    });
+
+    if (el.moreApps) {
+      el.moreApps.setAttribute('aria-label', base.moreApps);
+    }
+
+    // Keep installed vs browser update message accurate if site.js swapped data-text.
+    if (!isPlayingTarget) {
+      el.playBtnText.textContent = mode === 'daily' ? gt.playDaily : gt.playPractice;
+    } else {
+      el.playBtnText.textContent = gt.stopPlaying;
+    }
+
+    el.melodySub.textContent = gt.melodySub;
+    el.refCLabel.textContent = gt.refC;
+    el.refCBtn.title = gt.refCTitle;
+    if (el.muteTipText) el.muteTipText.textContent = gt.muteTip;
+    if (el.muteTipClose) el.muteTipClose.setAttribute('aria-label', gt.muteTipClose);
+    el.openResultText.textContent = gt.openResult;
+    el.openResultBtn.setAttribute('aria-label', gt.openResult);
+    if (el.backDailyStripText) el.backDailyStripText.textContent = gt.backDailyShort;
+    if (el.backDailyStripBtn) {
+      const backLabel = gt.backToDaily(daily.puzzleNum);
+      el.backDailyStripBtn.setAttribute('aria-label', backLabel);
+      el.backDailyStripBtn.title = backLabel;
+    }
+    el.deleteText.textContent = gt.del;
+    el.previewText.textContent = gt.preview;
+    el.submitText.textContent = gt.submit;
+    el.kbdHint.textContent = gt.kbdHint;
+
+    if (mode === 'daily') {
+      el.puzzleBadge.textContent = `#${daily.puzzleNum}`;
+      el.puzzleBadge.classList.remove('practice');
+      el.puzzleBadge.removeAttribute('title');
+      el.puzzleBadge.removeAttribute('role');
+      el.puzzleBadge.removeAttribute('tabindex');
+    } else {
+      el.puzzleBadge.textContent = `${gt.practiceBadge} #${practiceCounter}`;
+      el.puzzleBadge.classList.add('practice');
+      el.puzzleBadge.title = gt.backToDaily(daily.puzzleNum);
+      el.puzzleBadge.setAttribute('role', 'button');
+      el.puzzleBadge.setAttribute('tabindex', '0');
+    }
+
+    el.statPlayedLabel.textContent = gt.statPlayed;
+    el.statWinRateLabel.textContent = gt.statWinRate;
+    el.statStreakLabel.textContent = gt.statStreak;
+    el.statMaxStreakLabel.textContent = gt.statBest;
+
+    el.copyShareText.textContent = gt.copyShare;
+    el.nativeShareText.textContent = gt.nativeShare;
+    el.randomPracticeText.textContent = gt.randomPractice;
+    if (el.backToDailyText) el.backToDailyText.textContent = gt.backToDaily(daily.puzzleNum);
+
+    setRichText(el.ruleIntro, gt.ruleIntro);
+    setRichText(el.ruleStep1, gt.rule1);
+    setRichText(el.ruleStep2, gt.rule2);
+    setRichText(el.ruleGreen, gt.ruleGreen);
+    setRichText(el.ruleYellow, gt.ruleYellow);
+    setRichText(el.ruleGray, gt.ruleGray);
+    setRichText(el.ruleTip, gt.ruleTip);
+    setRichText(el.ruleAudioNote, gt.ruleAudioNote);
+    el.startPlayBtn.textContent = gt.startPlay;
+
+    // Refresh submitted row aria labels
+    for (let r = 0; r < guesses.length; r++) {
+      const rowEl = el.board.children[r];
+      if (rowEl) rowEl.setAttribute('aria-label', gt.rowReplayLabel(r + 1));
+    }
+
+    if (el.resultDialog.open) {
+      updateResultContent();
+    }
+  }
+
+  /* ========================
+     8. Persistence (strictly getItem / setItem / removeItem for history.mjs)
+     ======================== */
+  function saveDailyState() {
+    if (mode !== 'daily') return;
+    storageSet(DAILY_KEY, JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      guesses,
+      evaluations,
+      gameStatus
+    }));
+  }
+
+  function loadDailyState() {
+    try {
+      const raw = storageGet(DAILY_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+      if (data.schemaVersion !== undefined && data.schemaVersion !== SCHEMA_VERSION) return;
+      if (!Array.isArray(data.guesses) || !Array.isArray(data.evaluations)) return;
+      if (data.guesses.length !== data.evaluations.length || data.guesses.length > MAX_ATTEMPTS) return;
+      const validNote = id => Object.hasOwn(NOTE_MAP, id);
+      const validEval = st => st === 'correct' || st === 'present' || st === 'absent';
+      const ok = data.guesses.every(row => Array.isArray(row) && row.length === MELODY_LEN && row.every(validNote)) &&
+        data.evaluations.every(row => Array.isArray(row) && row.length === MELODY_LEN && row.every(validEval));
+      if (!ok) return;
+      guesses = data.guesses;
+      evaluations = data.evaluations;
+      gameStatus = (data.gameStatus === 'won' || data.gameStatus === 'lost') ? data.gameStatus : 'playing';
+    } catch { /* ignore corrupt saved state */ }
+  }
+
+  function readStats() {
+    const empty = { schemaVersion: SCHEMA_VERSION, played: 0, won: 0, streak: 0, maxStreak: 0, lastDate: '' };
+    try {
+      const raw = storageGet(STATS_KEY);
+      if (!raw) return empty;
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return empty;
+      if (data.schemaVersion !== undefined && data.schemaVersion !== SCHEMA_VERSION) return empty;
+      return {
+        schemaVersion: SCHEMA_VERSION,
+        played: Number.isInteger(data.played) && data.played >= 0 ? data.played : 0,
+        won: Number.isInteger(data.won) && data.won >= 0 ? data.won : 0,
+        streak: Number.isInteger(data.streak) && data.streak >= 0 ? data.streak : 0,
+        maxStreak: Number.isInteger(data.maxStreak) && data.maxStreak >= 0 ? data.maxStreak : 0,
+        lastDate: typeof data.lastDate === 'string' ? data.lastDate : ''
+      };
+    } catch {
+      return empty;
+    }
+  }
+
+  function recordDailyResult(didWin) {
+    if (mode !== 'daily') return;
+    const stats = readStats();
+    if (stats.lastDate === daily.dateKey) return;
+    stats.played += 1;
+    if (didWin) {
+      stats.won += 1;
+      const prevDay = getPreviousDateKey(daily.dateKey);
+      stats.streak = stats.lastDate === prevDay ? stats.streak + 1 : 1;
+      if (stats.streak > stats.maxStreak) stats.maxStreak = stats.streak;
+    } else {
+      stats.streak = 0;
+    }
+    stats.lastDate = daily.dateKey;
+    stats.schemaVersion = SCHEMA_VERSION;
+    storageSet(STATS_KEY, JSON.stringify(stats));
+  }
+
+  function getPreviousDateKey(dateKey) {
+    const [yy, mm, dd] = dateKey.split('-').map(Number);
+    const dt = new Date(yy, mm - 1, dd - 1);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  }
+
+  /* ========================
+     9. Build Board & Piano
+     ======================== */
+  function buildBoard() {
+    el.board.replaceChildren();
+    for (let r = 0; r < MAX_ATTEMPTS; r++) {
+      const row = document.createElement('div');
+      row.className = 'board-row';
+      row.dataset.row = String(r);
+      row.addEventListener('click', () => {
+        if (r < guesses.length && !isAnimating) {
+          replayRow(r);
+        }
+      });
+      row.addEventListener('keydown', e => {
+        if ((e.key === 'Enter' || e.key === ' ') && r < guesses.length && !isAnimating) {
+          e.preventDefault();
+          replayRow(r);
+        }
+      });
+      for (let c = 0; c < MELODY_LEN; c++) {
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+        tile.dataset.row = String(r);
+        tile.dataset.col = String(c);
+        row.append(tile);
+      }
+      el.board.append(row);
+    }
+  }
+
+  function buildPiano() {
+    el.pianoKeys.replaceChildren();
+    for (const note of NOTES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'piano-key';
+      btn.dataset.note = note.id;
+      btn.setAttribute('aria-label', `${note.label} ${note.solfege}`);
+
+      const dot = document.createElement('span');
+      dot.className = 'key-status-dot';
+      const group = document.createElement('div');
+      group.className = 'key-label-group';
+      const lbl = document.createElement('span');
+      lbl.className = 'key-note';
+      lbl.textContent = note.label;
+      const sol = document.createElement('span');
+      sol.className = 'key-solfege';
+      sol.textContent = note.solfege;
+      group.append(lbl, sol);
+      const kbd = document.createElement('span');
+      kbd.className = 'key-kbd';
+      kbd.textContent = note.key;
+
+      btn.append(dot, group, kbd);
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        handleKeyPress(note.id, btn);
+      });
+      btn.addEventListener('keydown', e => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          handleKeyPress(note.id, btn);
+        }
+      });
+      el.pianoKeys.append(btn);
+    }
+  }
+
+  function getTile(r, c) {
+    return el.board.querySelector(`.tile[data-row="${r}"][data-col="${c}"]`);
+  }
+
+  function fillTileNote(tile, noteId) {
+    const note = NOTE_MAP[noteId];
+    const lbl = document.createElement('span');
+    lbl.className = 'tile-note';
+    lbl.textContent = note.label;
+    const sol = document.createElement('span');
+    sol.className = 'tile-solfege';
+    sol.textContent = note.solfege;
+    tile.replaceChildren(lbl, sol);
+  }
+
+  function renderBoard() {
+    const gt = getGameText(currentLang);
+    for (let r = 0; r < MAX_ATTEMPTS; r++) {
+      const rowEl = el.board.children[r];
+      const submitted = r < guesses.length;
+      rowEl.classList.toggle('submitted', submitted);
+      if (submitted) {
+        rowEl.setAttribute('aria-label', gt.rowReplayLabel(r + 1));
+        rowEl.setAttribute('role', 'button');
+        rowEl.setAttribute('tabindex', '0');
+      } else {
+        rowEl.removeAttribute('aria-label');
+        rowEl.removeAttribute('role');
+        rowEl.removeAttribute('tabindex');
+      }
+
+      for (let c = 0; c < MELODY_LEN; c++) {
+        const tile = getTile(r, c);
+        tile.className = 'tile';
+        tile.replaceChildren();
+
+        if (submitted) {
+          tile.classList.add(evaluations[r][c]);
+          fillTileNote(tile, guesses[r][c]);
+        } else if (r === guesses.length && gameStatus === 'playing') {
+          if (c < currentGuess.length) {
+            tile.classList.add('filled');
+            fillTileNote(tile, currentGuess[c]);
+          } else if (c === currentGuess.length) {
+            tile.classList.add('active-cursor');
+          }
+        }
+      }
+    }
+    updatePianoStatuses();
+    updateActionButtons();
+  }
+
+  function updatePianoStatuses() {
+    const rank = { absent: 1, present: 2, correct: 3 };
+    const best = {};
+    for (let r = 0; r < guesses.length; r++) {
+      for (let c = 0; c < MELODY_LEN; c++) {
+        const id = guesses[r][c];
+        const st = evaluations[r][c];
+        if (!best[id] || rank[st] > rank[best[id]]) {
+          best[id] = st;
+        }
+      }
+    }
+    el.pianoKeys.querySelectorAll('.piano-key').forEach(btn => {
+      btn.classList.remove('status-correct', 'status-present', 'status-absent');
+      const st = best[btn.dataset.note];
+      if (st) btn.classList.add(`status-${st}`);
+    });
+  }
+
+  function updateActionButtons() {
+    const disabled = gameStatus !== 'playing' || isAnimating;
+    el.deleteBtn.disabled = disabled || currentGuess.length === 0;
+    el.previewBtn.disabled = disabled || currentGuess.length === 0;
+    el.submitBtn.disabled = disabled || currentGuess.length < MELODY_LEN;
+    el.openResultBtn.hidden = gameStatus === 'playing';
+    if (el.backDailyStripBtn) {
+      el.backDailyStripBtn.hidden = mode !== 'practice' || gameStatus !== 'playing';
+    }
+  }
+
+  /* ========================
+     10. Playback Coordination
+     ======================== */
+  function clearPlaybackVisuals() {
+    isPlayingTarget = false;
+    el.playTargetBtn.classList.remove('playing');
+    el.vinylIcon.classList.remove('spinning');
+    el.playIcon.textContent = '▶';
+    const gt = getGameText(currentLang);
+    el.playBtnText.textContent = mode === 'daily' ? gt.playDaily : gt.playPractice;
+    el.melodyDots.forEach(d => {
+      d.classList.remove('active');
+      d.style.removeProperty('--dot-y');
+    });
+    el.board.querySelectorAll('.tile.playing-note').forEach(t => t.classList.remove('playing-note'));
+    el.answerStrip.querySelectorAll('.answer-pill.playing-note').forEach(p => p.classList.remove('playing-note'));
+  }
+
+  function stopPlayback() {
+    synth.stopAll();
+    clearPlaybackVisuals();
+  }
+
+  function playTargetMelody() {
+    if (isAnimating) return;
+    if (isPlayingTarget) {
+      stopPlayback();
+      return;
+    }
+    stopPlayback();
+    const gt = getGameText(currentLang);
+    isPlayingTarget = true;
+    el.playTargetBtn.classList.add('playing');
+    el.vinylIcon.classList.add('spinning');
+    el.playIcon.textContent = '■';
+    el.playBtnText.textContent = gt.stopPlaying;
+
+    synth.playSequence(
+      targetMelody,
+      NOTE_STEP_MS,
+      (idx, noteId) => {
+        el.melodyDots.forEach(d => {
+          d.classList.remove('active');
+          d.style.removeProperty('--dot-y');
+        });
+        const dot = el.melodyDots[idx];
+        if (dot) {
+          const deg = Object.hasOwn(NOTE_DEGREE, noteId) ? NOTE_DEGREE[noteId] : 3.5;
+          const offsetY = Math.round((3.5 - deg) * 1.4);
+          dot.style.setProperty('--dot-y', `${offsetY}px`);
+          dot.classList.add('active');
+        }
+      },
+      () => clearPlaybackVisuals()
+    );
+  }
+
+  function replayRow(rowIdx) {
+    const notes = guesses[rowIdx];
+    if (!notes) return;
+    stopPlayback();
+    el.vinylIcon.classList.add('spinning');
+    synth.playSequence(
+      notes,
+      NOTE_STEP_MS,
+      colIdx => {
+        el.board.querySelectorAll('.tile.playing-note').forEach(t => t.classList.remove('playing-note'));
+        const tile = getTile(rowIdx, colIdx);
+        if (tile) tile.classList.add('playing-note');
+      },
+      () => clearPlaybackVisuals()
+    );
+  }
+
+  function previewCurrentInput() {
+    if (isAnimating || gameStatus !== 'playing') return;
+    if (currentGuess.length === 0) {
+      showToast(getGameText(currentLang).noNotesPreview);
+      return;
+    }
+    stopPlayback();
+    const rowIdx = guesses.length;
+    el.vinylIcon.classList.add('spinning');
+    synth.playSequence(
+      currentGuess,
+      NOTE_STEP_MS,
+      colIdx => {
+        el.board.querySelectorAll('.tile.playing-note').forEach(t => t.classList.remove('playing-note'));
+        const tile = getTile(rowIdx, colIdx);
+        if (tile) tile.classList.add('playing-note');
+      },
+      () => clearPlaybackVisuals()
+    );
+  }
+
+  function replayAnswerInModal() {
+    stopPlayback();
+    el.vinylIcon.classList.add('spinning');
+    const pills = Array.from(el.answerStrip.querySelectorAll('.answer-pill'));
+    synth.playSequence(
+      targetMelody,
+      NOTE_STEP_MS,
+      idx => {
+        pills.forEach(p => p.classList.remove('playing-note'));
+        if (pills[idx]) pills[idx].classList.add('playing-note');
+      },
+      () => clearPlaybackVisuals()
+    );
+  }
+
+  /* ========================
+     11. Gameplay Actions
+     ======================== */
+  function flashPianoKey(noteId) {
+    const keyBtn = el.pianoKeys.querySelector(`.piano-key[data-note="${noteId}"]`);
+    if (!keyBtn) return;
+    keyBtn.classList.add('pressed');
+    setTimeout(() => keyBtn.classList.remove('pressed'), 130);
+  }
+
+  function handleKeyPress(noteId, btnEl = null) {
+    synth.playNote(noteId, 0.7, 0.9);
+    if (btnEl) {
+      btnEl.classList.add('pressed');
+      setTimeout(() => btnEl.classList.remove('pressed'), 130);
+    } else {
+      flashPianoKey(noteId);
+    }
+
+    if (gameStatus !== 'playing' || isAnimating) return;
+    if (currentGuess.length >= MELODY_LEN) return;
+
+    const rowIdx = guesses.length;
+    const colIdx = currentGuess.length;
+    currentGuess.push(noteId);
+    renderBoard();
+    const tile = getTile(rowIdx, colIdx);
+    if (tile) {
+      tile.classList.add('pop');
+      setTimeout(() => tile.classList.remove('pop'), 180);
+    }
+  }
+
+  function handleDelete() {
+    if (gameStatus !== 'playing' || isAnimating || currentGuess.length === 0) return;
+    currentGuess.pop();
+    renderBoard();
+  }
+
+  function handleSubmit() {
+    if (gameStatus !== 'playing' || isAnimating) return;
+    const gt = getGameText(currentLang);
+    if (currentGuess.length < MELODY_LEN) {
+      const rowEl = el.board.children[guesses.length];
+      rowEl.classList.remove('shake');
+      void rowEl.offsetWidth;
+      rowEl.classList.add('shake');
+      showToast(gt.needFive);
+      return;
+    }
+
+    stopPlayback();
+    isAnimating = true;
+    updateActionButtons();
+
+    const rowIdx = guesses.length;
+    const submittedGuess = [...currentGuess];
+    const evalResult = evaluateGuess(submittedGuess, targetMelody);
+
+    el.vinylIcon.classList.add('spinning');
+    flipTimers = [];
+    submittedGuess.forEach((noteId, colIdx) => {
+      const t1 = setTimeout(() => {
+        const tile = getTile(rowIdx, colIdx);
+        synth.playNote(noteId, 0.65, 0.88);
+        if (tile) {
+          tile.classList.add('flip');
+          const t2 = setTimeout(() => {
+            tile.classList.remove('filled', 'active-cursor');
+            tile.classList.add(evalResult[colIdx]);
+          }, 210);
+          flipTimers.push(t2);
+        }
+      }, colIdx * FLIP_STEP_MS);
+      flipTimers.push(t1);
+    });
+
+    const tEnd = setTimeout(() => {
+      el.vinylIcon.classList.remove('spinning');
+      guesses.push(submittedGuess);
+      evaluations.push(evalResult);
+      currentGuess = [];
+
+      const isWin = evalResult.every(s => s === 'correct');
+      if (isWin) {
+        gameStatus = 'won';
+        recordDailyResult(true);
+        synth.playVictoryChime();
+      } else if (guesses.length >= MAX_ATTEMPTS) {
+        gameStatus = 'lost';
+        recordDailyResult(false);
+      }
+
+      isAnimating = false;
+      flipTimers = [];
+      renderBoard();
+      saveDailyState();
+
+      if (gameStatus !== 'playing') {
+        setTimeout(() => openResultModal(), 420);
+      }
+    }, MELODY_LEN * FLIP_STEP_MS + 360);
+    flipTimers.push(tEnd);
+  }
+
+  /* ========================
+     12. Share & Result Dialog
+     ======================== */
+  function buildShareText(includeUrl = true) {
+    const gt = getGameText(currentLang);
+    const score = gameStatus === 'won' ? `${guesses.length}/${MAX_ATTEMPTS}` : `X/${MAX_ATTEMPTS}`;
+    const tag = mode === 'daily'
+      ? `#${daily.puzzleNum}`
+      : `${gt.shareTagPractice} #${practiceCounter}`;
+    const rows = evaluations.map(row =>
+      row.map(st => st === 'correct' ? '🟩' : st === 'present' ? '🟨' : '⬜').join('')
+    );
+    const urlLine = includeUrl ? `\n${CANONICAL_URL}` : '';
+    return `🎵 EarWordle ${tag} ${score}\n${rows.join('\n')}${urlLine}`;
+  }
+
+  function updateResultContent() {
+    const gt = getGameText(currentLang);
+    if (gameStatus === 'won') {
+      el.resultTitle.textContent = gt.winTitle;
+      el.resultSub.textContent = gt.winSub(guesses.length);
+      el.replaySolvedText.textContent = gt.replaySolved;
+    } else {
+      el.resultTitle.textContent = gt.loseTitle;
+      el.resultSub.textContent = gt.loseSub;
+      el.replaySolvedText.textContent = gt.replayAnswer;
+    }
+
+    el.answerStrip.replaceChildren();
+    for (const id of targetMelody) {
+      const n = NOTE_MAP[id];
+      const pill = document.createElement('div');
+      pill.className = 'answer-pill';
+      pill.textContent = n.label;
+      const small = document.createElement('small');
+      small.textContent = n.solfege;
+      pill.append(small);
+      el.answerStrip.append(pill);
+    }
+
+    const stats = readStats();
+    const rate = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
+    el.statPlayed.textContent = String(stats.played);
+    el.statWinRate.textContent = `${rate}%`;
+    el.statStreak.textContent = String(stats.streak);
+    el.statMaxStreak.textContent = String(stats.maxStreak);
+
+    el.emojiPreview.textContent = buildShareText();
+    el.nativeShareBtn.hidden = typeof navigator.share !== 'function';
+    if (el.backToDailyBtn) {
+      el.backToDailyBtn.hidden = mode !== 'practice';
+      if (el.backToDailyText) el.backToDailyText.textContent = gt.backToDaily(daily.puzzleNum);
+    }
+  }
+
+  function openResultModal() {
+    updateResultContent();
+    if (!el.resultDialog.open) {
+      el.resultDialog.showModal();
+    }
+  }
+
+  function copyText(text, successMsg) {
+    const gt = getGameText(currentLang);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => showToast(successMsg, 1800))
+        .catch(() => fallbackCopy(text, successMsg));
+    } else {
+      fallbackCopy(text, successMsg);
+    }
+  }
+
+  function copyShareResult() {
+    copyText(buildShareText(true), getGameText(currentLang).copied);
+  }
+
+  function fallbackCopy(text, successMsg) {
+    const gt = getGameText(currentLang);
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      showToast(ok ? (successMsg || gt.copied) : gt.copyFail, 1800);
+    } catch {
+      showToast(gt.copyFail, 1800);
+    }
+  }
+
+  async function shareNativeResult() {
+    const gt = getGameText(currentLang);
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: gt.pageTitle, text: buildShareText(false), url: CANONICAL_URL });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    copyShareResult();
+  }
+
+  async function shareApp() {
+    const gt = getGameText(currentLang);
+    const finished = gameStatus !== 'playing';
+    const textBody = finished ? buildShareText(false) : gt.shareInvite;
+    const copyPayload = finished ? buildShareText(true) : CANONICAL_URL;
+    const okMsg = finished ? gt.copied : gt.linkCopied;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: gt.pageTitle, text: textBody, url: CANONICAL_URL });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    copyText(copyPayload, okMsg);
+  }
+
+  // Generate an original 5-note C major practice motif outside the 60-day daily pool
+  // so unlimited practice never spoils upcoming daily puzzles.
+  function generatePracticeMelody(excludeKey) {
+    const tonicStarts = [0, 2, 4, 7]; // C4, E4, G4, C5
+    for (let attempt = 0; attempt < 120; attempt++) {
+      const idxs = [tonicStarts[Math.floor(Math.random() * tonicStarts.length)]];
+      for (let i = 1; i < MELODY_LEN; i++) {
+        const prev = idxs[i - 1];
+        const choices = [];
+        for (let d = 0; d < NOTES.length; d++) {
+          const leap = Math.abs(d - prev);
+          if (leap >= 1 && leap <= 4) choices.push(d);
+        }
+        idxs.push(choices[Math.floor(Math.random() * choices.length)]);
+      }
+      if (new Set(idxs).size < 3) continue;
+      const melody = idxs.map(i => NOTES[i].id);
+      const key = melody.join('-');
+      if (key !== excludeKey && !DAILY_MELODY_SET.has(key)) {
+        return melody;
+      }
+    }
+    return ['C4', 'D4', 'F4', 'E4', 'G4'];
+  }
+
+  function startRandomPractice() {
+    if (el.resultDialog.open) el.resultDialog.close();
+    stopPlayback();
+    while (flipTimers.length) clearTimeout(flipTimers.pop());
+    isAnimating = false;
+
+    mode = 'practice';
+    practiceCounter += 1;
+
+    targetMelody = generatePracticeMelody(targetMelody.join('-'));
+    guesses = [];
+    evaluations = [];
+    currentGuess = [];
+    gameStatus = 'playing';
+
+    applyLanguage(currentLang);
+    renderBoard();
+    showToast(getGameText(currentLang).newPracticeToast);
+    setTimeout(() => playTargetMelody(), 260);
+  }
+
+  function returnToDaily() {
+    if (mode === 'daily') return;
+    if (el.resultDialog.open) el.resultDialog.close();
+    stopPlayback();
+    while (flipTimers.length) clearTimeout(flipTimers.pop());
+    isAnimating = false;
+
+    mode = 'daily';
+    targetMelody = [...daily.melody];
+    guesses = [];
+    evaluations = [];
+    currentGuess = [];
+    gameStatus = 'playing';
+    loadDailyState();
+
+    applyLanguage(currentLang);
+    renderBoard();
+    showToast(getGameText(currentLang).backToDailyToast(daily.puzzleNum));
+  }
+
+  /* ========================
+     13. Event Wiring
+     ======================== */
+  el.version.textContent = typeof RELEASE === 'string' ? RELEASE : 'v005';
+
+  if (el.muteTipClose) {
+    el.muteTipClose.addEventListener('click', () => {
+      if (el.muteTip) el.muteTip.hidden = true;
+      storageSet(MUTE_TIP_KEY, '1');
+    });
+  }
+
+  el.language.addEventListener('change', () => {
+    const val = el.language.value;
+    if (val === 'auto') storageRemove(LANG_KEY);
+    else storageSet(LANG_KEY, val);
+    const next = val === 'auto'
+      ? detectLanguage(navigator.languages, navigator.language)
+      : val;
+    applyLanguage(next);
+  });
+
+  if (el.shareAppBtn) {
+    el.shareAppBtn.addEventListener('click', shareApp);
+  }
+
+  el.helpBtn.addEventListener('click', () => {
+    if (!el.helpDialog.open) el.helpDialog.showModal();
+  });
+  el.startPlayBtn.addEventListener('click', () => {
+    if (el.helpDialog.open) el.helpDialog.close();
+    playTargetMelody();
+  });
+
+  el.playTargetBtn.addEventListener('click', playTargetMelody);
+  el.openResultBtn.addEventListener('click', openResultModal);
+  if (el.backDailyStripBtn) {
+    el.backDailyStripBtn.addEventListener('click', returnToDaily);
+  }
+  el.puzzleBadge.addEventListener('click', () => {
+    if (mode === 'practice') returnToDaily();
+  });
+  el.puzzleBadge.addEventListener('keydown', e => {
+    if (mode === 'practice' && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      returnToDaily();
+    }
+  });
+  el.refCBtn.addEventListener('click', () => {
+    synth.playNote('C4', 0.85, 0.9);
+    flashPianoKey('C4');
+  });
+  el.deleteBtn.addEventListener('click', handleDelete);
+  el.previewBtn.addEventListener('click', previewCurrentInput);
+  el.submitBtn.addEventListener('click', handleSubmit);
+
+  el.replaySolvedBtn.addEventListener('click', replayAnswerInModal);
+  el.copyShareBtn.addEventListener('click', copyShareResult);
+  el.nativeShareBtn.addEventListener('click', shareNativeResult);
+  el.randomPracticeBtn.addEventListener('click', startRandomPractice);
+  if (el.backToDailyBtn) {
+    el.backToDailyBtn.addEventListener('click', returnToDaily);
+  }
+
+  // Close dialogs on backdrop click (native dialog target equals dialog itself)
+  [el.resultDialog, el.helpDialog].forEach(dlg => {
+    dlg.addEventListener('click', e => {
+      if (e.target === dlg) dlg.close();
+    });
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (el.resultDialog.open || el.helpDialog.open) {
+      if (e.key === 'Escape') {
+        if (el.helpDialog.open) el.helpDialog.close();
+        if (el.resultDialog.open) el.resultDialog.close();
+      }
+      return;
+    }
+    const tag = e.target && e.target.tagName;
+    if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+    if (e.key === '?') {
+      e.preventDefault();
+      el.helpDialog.showModal();
+      return;
+    }
+
+    const k = e.key.toLowerCase();
+    if (Object.hasOwn(KEY_TO_NOTE, k)) {
+      e.preventDefault();
+      handleKeyPress(KEY_TO_NOTE[k]);
+    } else if (k === 'backspace') {
+      e.preventDefault();
+      handleDelete();
+    } else if (k === 'enter') {
+      e.preventDefault();
+      handleSubmit();
+    } else if (k === ' ') {
+      e.preventDefault();
+      playTargetMelody();
+    }
+  });
+
+  /* ========================
+     14. Init
+     ======================== */
+  populateLanguageSelect();
+  buildBoard();
+  buildPiano();
+  loadDailyState();
+  applyLanguage(resolveInitialLang());
+  updateMuteTipVisibility();
+  renderBoard();
+
+  if (gameStatus !== 'playing') {
+    setTimeout(() => openResultModal(), 360);
+  }
+})();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'ear-wordle-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

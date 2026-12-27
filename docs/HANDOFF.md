@@ -83,3 +83,5 @@ node tools/publish.mjs
 - `tools/smoke.mjs` 在本機因未安裝 `playwright` 而改以系統 Edge CDP 實測；推送 GitHub 後由 `.github/workflows/verify.yml` 自動於 `ubuntu-latest` 執行 `verify.mjs`＋`smoke.mjs`（Playwright Chromium）。
 - 待協調者統一將公開目錄 `webApps`（`app48`）同步至 `v003 · Beta` 並續跑 `R044 sitemap-sync`。
 - 待作者實機試玩拍板後移除 `Beta` 轉正。
+
+- 2026-12-27 (v006): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
